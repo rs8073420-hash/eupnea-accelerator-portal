@@ -466,19 +466,19 @@ def remove_team_member(user_id: int):
 # DASHBOARD STATS & KPI ENDPOINTS
 # ================================================================================
 def _format_date_added(ts_str: Optional[str]) -> Dict[str, str]:
-    """Formats discovered_at into exact timestamp + human-readable relative label (Today, Yesterday, N days ago)."""
+    """Formats discovered_at into standardised DD MMM YYYY + relative label."""
     if not ts_str:
-        return {"exact": "Unknown", "label": "Unknown"}
+        return {"exact": "—", "label": "—"}
     s = str(ts_str).strip()
-    exact = s[:16]
     try:
         dt = datetime.strptime(s[:19], "%Y-%m-%d %H:%M:%S")
     except Exception:
         try:
             dt = datetime.strptime(s[:10], "%Y-%m-%d")
         except Exception:
-            return {"exact": exact, "label": exact}
+            return {"exact": s[:11], "label": s[:11]}
 
+    std_date = dt.strftime("%d %b %Y")
     now = datetime.now()
     days_diff = (now.date() - dt.date()).days
     if days_diff <= 0:
@@ -486,15 +486,10 @@ def _format_date_added(ts_str: Optional[str]) -> Dict[str, str]:
     elif days_diff == 1:
         label = "Yesterday"
     elif days_diff < 7:
-        label = f"{days_diff} days ago"
-    elif days_diff < 14:
-        label = "1 week ago"
-    elif days_diff < 30:
-        weeks = days_diff // 7
-        label = f"{weeks} weeks ago"
+        label = f"{days_diff}d ago"
     else:
-        label = f"Earlier ({dt.strftime('%d %b %Y')})"
-    return {"exact": exact, "label": label}
+        label = std_date
+    return {"exact": std_date, "label": label}
 
 
 def _compute_tab_quality_metrics(c: sqlite3.Cursor, where_clause: str = "1=1", params: Optional[List[Any]] = None, latest_run_id: int = 0) -> Dict[str, Any]:
@@ -1004,16 +999,19 @@ def get_platforms(
         order_sql = "ORDER BY CASE WHEN ? > 0 AND COALESCE(last_search_run_id, 0) = ? THEN 0 ELSE 1 END, COALESCE(discovered_at, '') DESC, score DESC, id DESC"
         order_params = [latest_run_id, latest_run_id]
     else:
-        order_sql = """ORDER BY CASE 
-            WHEN COALESCE(is_registration_hub, 0) = 1 AND tier = 'tier_1' THEN 1
-            WHEN COALESCE(is_registration_hub, 0) = 1 THEN 2
-            WHEN tier = 'tier_1' THEN 3
-            WHEN tier = 'tier_2' THEN 4
-            WHEN is_core_target = 1 THEN 5
-            WHEN tier = 'tier_3' THEN 6
-            WHEN status = 'ready' THEN 7
-            WHEN status = 'in_review' THEN 8
-            ELSE 9 
+        order_sql = """ORDER BY CASE
+            WHEN LOWER(domain) = 'f6s.com' THEN 0
+            WHEN LOWER(domain) = 'gust.com' THEN 1
+            WHEN LOWER(domain) = 'dealum.com' THEN 2
+            WHEN COALESCE(is_registration_hub, 0) = 1 AND tier = 'tier_1' THEN 3
+            WHEN COALESCE(is_registration_hub, 0) = 1 THEN 4
+            WHEN tier = 'tier_1' THEN 5
+            WHEN tier = 'tier_2' THEN 6
+            WHEN is_core_target = 1 THEN 7
+            WHEN tier = 'tier_3' THEN 8
+            WHEN status = 'ready' THEN 9
+            WHEN status = 'in_review' THEN 10
+            ELSE 11
         END, score DESC, id DESC"""
 
     offset = (page - 1) * limit
@@ -1416,6 +1414,53 @@ def get_crm_team_owners():
             seen.add(fallback_name.lower())
             names.append({"full_name": fallback_name, "email": "", "role": "member"})
     return {"owners": names, "profile_statuses": list(PROFILE_STATUS_VALUES)}
+
+
+@app.post("/api/platforms/crm/bulk")
+def bulk_update_platform_crm(req: Dict[str, Any]):
+    """Bulk updates CRM fields (profile_status, profile_managed_by, intake status, status) for selected platform IDs."""
+    ids = [int(x) for x in (req.get("platform_ids") or []) if str(x).isdigit()]
+    if not ids:
+        raise HTTPException(status_code=400, detail="No platform IDs selected.")
+
+    ps = req.get("profile_status")
+    if ps is not None and ps != "" and ps not in PROFILE_STATUS_VALUES:
+        raise HTTPException(status_code=400, detail=f"Invalid profile_status: {ps}")
+
+    owner = req.get("profile_managed_by")
+    new_reg = req.get("new_registration")
+    act_needed = req.get("crm_action_needed")
+    plat_status = req.get("status")
+    mark_checked = req.get("mark_checked", True)
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    conn = get_db()
+    c = conn.cursor()
+    updated = 0
+    for pid in ids:
+        row = c.execute("SELECT * FROM platforms WHERE id = ?", (pid,)).fetchone()
+        if not row:
+            continue
+        curr = dict(row)
+        set_ps = curr.get("profile_status") or "" if ps is None else str(ps).strip()
+        set_owner = curr.get("profile_managed_by") or "" if owner is None else str(owner).strip()
+        set_reg = int(curr.get("new_registration") or 0) if new_reg is None else (1 if new_reg else 0)
+        set_act = int(curr.get("crm_action_needed") or 0) if act_needed is None else (1 if act_needed else 0)
+        set_status = curr.get("status") if not plat_status else str(plat_status).strip()
+        set_tier = "rejected" if set_status == "not_suitable" else curr.get("tier")
+        set_checked = now_str if mark_checked else (curr.get("profile_last_checked") or now_str)
+        c.execute(
+            """UPDATE platforms
+               SET profile_status = ?, profile_managed_by = ?, new_registration = ?,
+                   crm_action_needed = ?, status = ?, tier = ?, profile_last_checked = ?
+               WHERE id = ?""",
+            (set_ps, set_owner, set_reg, set_act, set_status, set_tier, set_checked, pid),
+        )
+        updated += 1
+    conn.commit()
+    summary = _compute_profile_crm_summary(c)
+    conn.close()
+    return {"status": "success", "updated_count": updated, "profile_crm_summary": summary}
 
 
 @app.post("/api/platforms/{platform_id}/crm")

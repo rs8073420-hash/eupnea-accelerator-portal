@@ -2397,13 +2397,13 @@
                 UK Rankings
               </button>
               <button onclick="setHighLevelCategoryFilter('engagement_intake')" id="hl-tab-engagement_intake" class="px-3 py-1 rounded-lg text-slate-700 hover:bg-white font-semibold transition-colors cursor-pointer">
-                Startup Intake
+                Application Hubs
               </button>
               <button onclick="setHighLevelCategoryFilter('investor_networks')" id="hl-tab-investor_networks" class="px-3 py-1 rounded-lg text-slate-700 hover:bg-white font-semibold transition-colors cursor-pointer">
-                Investor Match
+                Investor Directories
               </button>
               <button onclick="setHighLevelCategoryFilter('ecosystem_visibility')" id="hl-tab-ecosystem_visibility" class="px-3 py-1 rounded-lg text-slate-700 hover:bg-white font-medium transition-colors cursor-pointer">
-                Ecosystem Visibility
+                Directories — Visibility Only
               </button>
               <button onclick="setHighLevelCategoryFilter('regional_ecosystems')" id="hl-tab-regional_ecosystems" class="px-3 py-1 rounded-lg text-slate-700 hover:bg-white font-medium transition-colors cursor-pointer">
                 Regional Chambers
@@ -2425,15 +2425,46 @@
 
         <!-- Platforms Table -->
         <div class="glass-card rounded-2xl p-5">
-          <div class="flex items-center justify-between mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <span class="font-syne font-bold text-sm text-slate-900">Discovered Directory Index</span>
             <span id="presence-count-label" class="font-mono text-xs text-slate-500">Showing platforms</span>
+          </div>
+
+          <!-- Bulk Actions Toolbar (Presence) -->
+          <div id="bulk-bar-presence" class="hidden mb-3 p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-mono font-semibold text-blue-900"><span id="bulk-count-presence">0</span> selected</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="bulk-owner-presence" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+                <option value="">Assign Owner...</option>
+                <option value="Panagiotis Dimitrelis">Panagiotis Dimitrelis</option>
+                <option value="Aadarsh Singh Raghav">Aadarsh Singh Raghav</option>
+                <option value="Sreelakshmi Ajith K">Sreelakshmi Ajith K</option>
+                <option value="Shruti Sharma">Shruti Sharma</option>
+                <option value="Client Services Lead">Client Services Lead</option>
+              </select>
+              <select id="bulk-ps-presence" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+                <option value="">Profile Status...</option>
+                <option value="Created">Created</option>
+                <option value="Pending Approval">Pending Approval</option>
+                <option value="Live">Live</option>
+                <option value="Receiving Registrations">Receiving Registrations</option>
+              </select>
+              <select id="bulk-intake-presence" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+                <option value="">Intake Status...</option>
+                <option value="ok">Up to Date</option>
+                <option value="new_reg">New Registration</option>
+                <option value="action">Action Needed</option>
+              </select>
+              <button onclick="executeBulkCrmAction('presence', false)" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">Apply Bulk</button>
+              <button onclick="executeBulkCrmAction('presence', true)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-semibold cursor-pointer">Flag Not Suitable</button>
+            </div>
           </div>
 
           <div class="overflow-x-auto rounded-xl border border-slate-200">
             <table class="w-full text-left text-xs border-collapse">
               <thead class="font-mono uppercase text-[10px] text-slate-600 bg-slate-50 border-b border-slate-200">
                 <tr>
+                  <th class="py-2.5 px-2 w-8"><input type="checkbox" id="select-all-presence" onclick="toggleSelectAllRows('presence', this.checked)" class="rounded border-slate-300 accent-slate-900 cursor-pointer" title="Select all rows"></th>
                   <th class="py-2.5 px-3">Platform &amp; Domain</th>
                   <th class="py-2.5 px-3">Category &amp; Tier</th>
                   <th class="py-2.5 px-3">Verified Links</th>
@@ -2476,13 +2507,14 @@
             <button onclick="setReviewTab('submitted')" id="rtab-submitted" class="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer">Submitted</button>
             <button onclick="setReviewTab('perk_benefit')" id="rtab-perk_benefit" class="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer">Cohort Perks</button>
             <button onclick="setReviewTab('unqualified')" id="rtab-unqualified" class="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer">Unqualified</button>
+            <button onclick="setReviewTab('not_suitable')" id="rtab-not_suitable" class="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer">Not Suitable</button>
             <button onclick="setReviewTab('dismissed')" id="rtab-dismissed" class="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer">Dismissed</button>
             <button onclick="setReviewTab('profiles')" id="rtab-profiles" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 font-semibold cursor-pointer">Created Profiles</button>
           </div>
 
           <div class="flex items-center gap-2.5 text-xs font-mono flex-wrap">
             <button onclick="toggleReviewTopHubs()" id="review-top-hubs-btn" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-semibold cursor-pointer hover:bg-emerald-100">
-              F6S/Gust Hubs
+              Hubs
             </button>
             <button onclick="toggleReviewLatestOnly()" id="review-latest-only-btn" class="px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-xs font-semibold cursor-pointer hover:bg-amber-100">
               Latest Search Only
@@ -2534,13 +2566,13 @@
                 <span>Category Research Agents (7)</span>
               </button>
               <button onclick="setReviewHighLevelCategoryFilter('engagement_intake')" id="review-hl-tab-engagement_intake" class="px-3 py-1 rounded-lg text-slate-700 hover:bg-white font-semibold transition-colors cursor-pointer">
-                Startup Intake
+                Application Hubs
               </button>
               <button onclick="setReviewHighLevelCategoryFilter('investor_networks')" id="review-hl-tab-investor_networks" class="px-3 py-1 rounded-lg text-slate-700 hover:bg-white font-semibold transition-colors cursor-pointer">
-                Investor Match
+                Investor Directories
               </button>
               <button onclick="setReviewHighLevelCategoryFilter('ecosystem_visibility')" id="review-hl-tab-ecosystem_visibility" class="px-3 py-1 rounded-lg text-slate-700 hover:bg-white font-medium transition-colors cursor-pointer">
-                Ecosystem Visibility
+                Directories — Visibility Only
               </button>
               <button onclick="setReviewHighLevelCategoryFilter('all')" id="review-hl-tab-all" class="px-3 py-1 rounded-lg text-slate-600 hover:bg-white font-medium transition-colors cursor-pointer">
                 All Categories
@@ -2559,10 +2591,41 @@
 
         <!-- Review Queue Table -->
         <div class="glass-card rounded-2xl p-5">
+          <!-- Bulk Actions Toolbar (Review) -->
+          <div id="bulk-bar-review" class="hidden mb-3 p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-mono font-semibold text-blue-900"><span id="bulk-count-review">0</span> selected</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="bulk-owner-review" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+                <option value="">Assign Owner...</option>
+                <option value="Panagiotis Dimitrelis">Panagiotis Dimitrelis</option>
+                <option value="Aadarsh Singh Raghav">Aadarsh Singh Raghav</option>
+                <option value="Sreelakshmi Ajith K">Sreelakshmi Ajith K</option>
+                <option value="Shruti Sharma">Shruti Sharma</option>
+                <option value="Client Services Lead">Client Services Lead</option>
+              </select>
+              <select id="bulk-ps-review" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+                <option value="">Profile Status...</option>
+                <option value="Created">Created</option>
+                <option value="Pending Approval">Pending Approval</option>
+                <option value="Live">Live</option>
+                <option value="Receiving Registrations">Receiving Registrations</option>
+              </select>
+              <select id="bulk-intake-review" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+                <option value="">Intake Status...</option>
+                <option value="ok">Up to Date</option>
+                <option value="new_reg">New Registration</option>
+                <option value="action">Action Needed</option>
+              </select>
+              <button onclick="executeBulkCrmAction('review', false)" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">Apply Bulk</button>
+              <button onclick="executeBulkCrmAction('review', true)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-semibold cursor-pointer">Flag Not Suitable</button>
+            </div>
+          </div>
+
           <div class="overflow-x-auto rounded-xl border border-slate-200">
             <table class="w-full text-left text-xs border-collapse">
               <thead class="font-mono uppercase text-[10px] text-slate-600 bg-slate-50 border-b border-slate-200">
                 <tr>
+                  <th class="py-2.5 px-2 w-8"><input type="checkbox" id="select-all-review" onclick="toggleSelectAllRows('review', this.checked)" class="rounded border-slate-300 accent-slate-900 cursor-pointer" title="Select all rows"></th>
                   <th class="py-2.5 px-3">Platform &amp; Domain</th>
                   <th class="py-2.5 px-3">Category &amp; Tier</th>
                   <th class="py-2.5 px-3">Verified Links</th>
@@ -5390,22 +5453,31 @@
             const portalOk = Boolean(p.portal_link_ok);
             const hasLiveUrl = p.submitted_url && p.submitted_url.trim() !== '';
 
-            const hlName = p.high_level_category || p.category || 'Directory';
+            const hlRaw = p.high_level_category || p.category || 'Directory';
+            let hlName = hlRaw;
+            if (hlRaw === 'Direct Startup Engagement & Intake') hlName = 'Application Hubs';
+            else if (hlRaw === 'Investor Match & Capital Networks') hlName = 'Investor Directories';
+            else if (hlRaw === 'Ecosystem Visibility & Program Discovery') hlName = 'Directories — Visibility Only';
             let catPillCls = 'bg-slate-100 text-slate-700 border-slate-200';
-            if (p.is_smartmatch || hlName.includes('SmartMatch')) catPillCls = 'bg-purple-50 text-purple-800 border-purple-200';
-            else if (hlName.includes('UK Accelerator')) catPillCls = 'bg-sky-50 text-sky-800 border-sky-200';
-            else if (hlName.includes('Direct Startup')) catPillCls = 'bg-amber-50 text-amber-800 border-amber-200';
-            else if (hlName.includes('Investor')) catPillCls = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+            if (p.is_smartmatch || hlRaw.includes('SmartMatch')) catPillCls = 'bg-purple-50 text-purple-800 border-purple-200';
+            else if (hlRaw.includes('UK Accelerator')) catPillCls = 'bg-sky-50 text-sky-800 border-sky-200';
+            else if (hlRaw.includes('Direct Startup')) catPillCls = 'bg-amber-50 text-amber-800 border-amber-200';
+            else if (hlRaw.includes('Investor')) catPillCls = 'bg-emerald-50 text-emerald-800 border-emerald-200';
 
             const tierLabel = p.tier === 'tier_1' ? 'Tier 1 Hub' : (p.tier === 'tier_2' ? 'Tier 2' : (p.tier === 'deprioritized' ? 'Deprioritized' : 'Standard'));
             const tierCls = p.tier === 'tier_1' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-600 border-slate-200';
+            const isPinnedHub = ['f6s.com', 'gust.com', 'dealum.com'].includes((p.domain || '').toLowerCase());
+            const pinnedBadge = isPinnedHub
+              ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] bg-blue-50 text-blue-800 border border-blue-200 font-mono font-semibold" title="Core Pinned Global Hub">Pinned</span>`
+              : '';
 
             const latestBadge = p.is_latest_search
               ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] bg-amber-100 text-amber-900 border border-amber-300 font-mono font-semibold" title="Added in latest search">NEW</span>`
               : '';
             const regHubBadge = p.is_registration_hub
-              ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono font-semibold" title="Multi-programme intake marketplace">F6S/Gust Hub</span>`
+              ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono font-semibold" title="Multi-programme application hub">Hub</span>`
               : '';
+            const pricingBadgeHtml = buildClickablePricingBadgeHtml(p, portalUrl);
 
             const inlineDomainEl = portalOk
               ? `<a href="${escapeHtml(portalUrl)}" target="_blank" class="text-[11px] text-slate-500 hover:text-blue-700 inline-flex items-center gap-1 font-mono" title="Portal: ${escapeHtml(portalUrl)}"><span>${escapeHtml(p.domain)}</span><i data-lucide="external-link" class="w-2.5 h-2.5"></i></a>`
@@ -5421,11 +5493,15 @@
 
             return `
             <tr class="hover:bg-slate-50 transition-colors">
+              <td class="py-3 px-2 align-top">
+                <input type="checkbox" class="bulk-row-cb-presence rounded border-slate-300 accent-slate-900 cursor-pointer" value="${p.id}" onchange="updateBulkBar('presence')">
+              </td>
               <td class="py-3 px-3 align-top">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <button onclick="openPlatformDetail(${p.id})" class="font-semibold text-slate-900 hover:text-blue-700 text-left text-xs cursor-pointer">
                     ${escapeHtml(p.name)}
                   </button>
+                  ${pinnedBadge}
                   ${regHubBadge}
                   ${latestBadge}
                 </div>
@@ -5438,8 +5514,7 @@
                 <span class="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${catPillCls}">${escapeHtml(hlName)}</span>
                 <div class="mt-1 flex items-center gap-1 flex-wrap">
                   <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-mono border ${tierCls}">${tierLabel}</span>
-                  ${p.smartmatch_free ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono">Free</span>` : ''}
-                  ${p.smartmatch_paid ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-purple-50 text-purple-800 border border-purple-200 font-mono">Licence</span>` : ''}
+                  ${pricingBadgeHtml}
                 </div>
               </td>
               <td class="py-3 px-3 align-top whitespace-nowrap">
@@ -5457,8 +5532,7 @@
                 </span>
               </td>
               <td class="py-3 px-3 align-top whitespace-nowrap">
-                <div class="font-mono font-semibold text-xs text-slate-800">${escapeHtml(p.date_added_label || 'Earlier')}</div>
-                <div class="font-mono text-[10px] text-slate-500">${escapeHtml(p.exact_date_added || '')}</div>
+                <div class="font-mono font-semibold text-xs text-slate-800">${escapeHtml(formatDateDDMMMYYYY(p.discovered_at) || p.exact_date_added || '—')}</div>
               </td>
               <td class="py-3 px-3 align-top text-right whitespace-nowrap space-x-1">
                 <button onclick="copyUtmLink('${escapeHtml(p.tracking_url)}')" class="px-2 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-mono cursor-pointer" title="Copy UTM attribution link">UTM</button>
@@ -5632,22 +5706,31 @@
             const portalOk = Boolean(p.portal_link_ok);
             const hasLiveUrl = p.submitted_url && p.submitted_url.trim() !== '';
             const isDirectDirectory = p.category_type === 'submittable_directory' || p.tier === 'tier_1' || p.high_level_category === 'Direct Startup Engagement & Intake';
-            const hlName = p.high_level_category || p.category || 'Directory';
+            const hlRaw = p.high_level_category || p.category || 'Directory';
+            let hlName = hlRaw;
+            if (hlRaw === 'Direct Startup Engagement & Intake') hlName = 'Application Hubs';
+            else if (hlRaw === 'Investor Match & Capital Networks') hlName = 'Investor Directories';
+            else if (hlRaw === 'Ecosystem Visibility & Program Discovery') hlName = 'Directories — Visibility Only';
             let catPillCls = 'bg-slate-100 text-slate-700 border-slate-200';
-            if (p.is_smartmatch || hlName.includes('SmartMatch')) catPillCls = 'bg-purple-50 text-purple-800 border-purple-200';
-            else if (hlName.includes('UK Accelerator')) catPillCls = 'bg-sky-50 text-sky-800 border-sky-200';
-            else if (hlName.includes('Direct Startup')) catPillCls = 'bg-amber-50 text-amber-800 border-amber-200';
-            else if (hlName.includes('Investor')) catPillCls = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+            if (p.is_smartmatch || hlRaw.includes('SmartMatch')) catPillCls = 'bg-purple-50 text-purple-800 border-purple-200';
+            else if (hlRaw.includes('UK Accelerator')) catPillCls = 'bg-sky-50 text-sky-800 border-sky-200';
+            else if (hlRaw.includes('Direct Startup')) catPillCls = 'bg-amber-50 text-amber-800 border-amber-200';
+            else if (hlRaw.includes('Investor')) catPillCls = 'bg-emerald-50 text-emerald-800 border-emerald-200';
 
             const tierLabel = p.tier === 'tier_1' ? 'Tier 1' : (p.tier === 'tier_2' ? 'Tier 2' : (p.tier === 'deprioritized' ? 'Deprioritized' : 'Standard'));
             const tierCls = p.tier === 'tier_1' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-600 border-slate-200';
+            const isPinnedHub = ['f6s.com', 'gust.com', 'dealum.com'].includes((p.domain || '').toLowerCase());
+            const pinnedBadge = isPinnedHub
+              ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] bg-blue-50 text-blue-800 border border-blue-200 font-mono font-semibold" title="Core Pinned Global Hub">Pinned</span>`
+              : '';
 
             const latestBadge = p.is_latest_search
               ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] bg-amber-100 text-amber-900 border border-amber-300 font-mono font-semibold" title="Added in latest search">NEW</span>`
               : '';
             const regHubBadge = p.is_registration_hub
-              ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono font-semibold">F6S/Gust Hub</span>`
+              ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono font-semibold">Hub</span>`
               : '';
+            const pricingBadgeHtml = buildClickablePricingBadgeHtml(p, portalUrl);
 
             const inlineDomainEl = portalOk
               ? `<a href="${escapeHtml(portalUrl)}" target="_blank" class="text-[11px] text-slate-500 hover:text-blue-700 inline-flex items-center gap-1 font-mono"><span>${escapeHtml(p.domain)}</span><i data-lucide="external-link" class="w-2.5 h-2.5"></i></a>`
@@ -5663,11 +5746,15 @@
 
             return `
             <tr class="hover:bg-slate-50 transition-colors">
+              <td class="py-3 px-2 align-top">
+                <input type="checkbox" class="bulk-row-cb-review rounded border-slate-300 accent-slate-900 cursor-pointer" value="${p.id}" onchange="updateBulkBar('review')">
+              </td>
               <td class="py-3 px-3 align-top">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <button onclick="openPlatformDetail(${p.id})" class="font-semibold text-slate-900 hover:text-blue-700 text-left text-xs cursor-pointer">
                     ${escapeHtml(p.name)}
                   </button>
+                  ${pinnedBadge}
                   ${regHubBadge}
                   ${latestBadge}
                 </div>
@@ -5680,8 +5767,7 @@
                 <span class="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${catPillCls}">${escapeHtml(hlName)}</span>
                 <div class="mt-1 flex items-center gap-1 flex-wrap">
                   <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-mono border ${tierCls}">${tierLabel}</span>
-                  ${p.smartmatch_free ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono">Free</span>` : ''}
-                  ${p.smartmatch_paid ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-purple-50 text-purple-800 border border-purple-200 font-mono">Licence</span>` : ''}
+                  ${pricingBadgeHtml}
                 </div>
               </td>
               <td class="py-3 px-3 align-top whitespace-nowrap">
@@ -5702,8 +5788,7 @@
                 </span>
               </td>
               <td class="py-3 px-3 align-top whitespace-nowrap">
-                <div class="font-mono font-semibold text-xs text-slate-800">${escapeHtml(p.date_added_label || 'Earlier')}</div>
-                <div class="font-mono text-[10px] text-slate-500">${escapeHtml(p.exact_date_added || '')}</div>
+                <div class="font-mono font-semibold text-xs text-slate-800">${escapeHtml(formatDateDDMMMYYYY(p.discovered_at) || p.exact_date_added || '—')}</div>
               </td>
               <td class="py-3 px-3 align-top text-right space-x-1 whitespace-nowrap">
                 <button onclick="testUtmTracking('${escapeHtml(p.domain)}')" class="px-2 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-800 font-mono font-semibold text-[11px] border border-blue-200 cursor-pointer" title="Simulate UTM referral">Test</button>
@@ -5767,13 +5852,13 @@
     function setReviewTab(tab) {
       reviewState.tab = tab;
       reviewState.page = 1;
-      if (tab === 'unqualified' || tab === 'perk_benefit' || tab === 'dismissed' || tab === 'profiles') {
+      if (tab === 'unqualified' || tab === 'not_suitable' || tab === 'perk_benefit' || tab === 'dismissed' || tab === 'profiles') {
         reviewState.tier = 'all';
         reviewState.high_level_category = 'all';
       } else if (!reviewState.tier || reviewState.tier === 'all') {
         reviewState.tier = 'all_active';
       }
-      ['all', 'in_review', 'approved', 'submitted', 'perk_benefit', 'unqualified', 'dismissed', 'profiles'].forEach(t => {
+      ['all', 'in_review', 'approved', 'submitted', 'perk_benefit', 'unqualified', 'not_suitable', 'dismissed', 'profiles'].forEach(t => {
         const btn = document.getElementById(`rtab-${t}`);
         if (btn) {
           if (t === tab) {
@@ -8198,6 +8283,35 @@
     // ========================================================================
     // ACCELERATOR PLATFORM CRM (Profile Status, Managed By, Profile URL, Last Checked, New Reg, Action)
     // ========================================================================
+    function formatDateDDMMMYYYY(ts) {
+      if (!ts) return '';
+      const s = String(ts).trim();
+      if (/^\d{2}\s[A-Za-z]{3}\s\d{4}$/.test(s)) return s;
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return s.slice(0, 11);
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const idx = Math.max(0, Math.min(11, parseInt(m[2], 10) - 1));
+      return `${m[3]} ${months[idx]} ${m[1]}`;
+    }
+
+    function buildClickablePricingBadgeHtml(p, portalUrl) {
+      const model = (p.smartmatch_model || '').toLowerCase();
+      let label = '';
+      let cls = 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
+      if (model === 'freemium' || (p.smartmatch_free && p.smartmatch_paid)) {
+        label = 'Freemium';
+        cls = 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100';
+      } else if (model === 'free' || p.smartmatch_free) {
+        label = 'Free';
+        cls = 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100';
+      } else if (model === 'licence' || model === 'paid' || p.smartmatch_paid) {
+        label = model === 'paid' ? 'Paid' : 'Licence';
+        cls = 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100';
+      }
+      if (!label) return '';
+      return `<a href="${escapeHtml(portalUrl)}" target="_blank" class="px-1.5 py-0.5 rounded text-[9px] border font-mono font-semibold inline-flex items-center gap-0.5 ${cls}" title="Open pricing / platform details (${label})">${label} ↗</a>`;
+    }
+
     function getProfileStatusStyle(ps) {
       switch (ps) {
         case 'Receiving Registrations': return 'bg-emerald-50 text-emerald-800 border-emerald-300';
@@ -8212,12 +8326,16 @@
       const ps = p.profile_status || '';
       const owner = (p.profile_managed_by || '').trim();
       const purl = (p.profile_url || '').trim();
-      const checkedStr = p.profile_last_checked ? p.profile_last_checked.slice(0, 16) : 'Not checked';
+      const checkedStr = p.profile_last_checked ? formatDateDDMMMYYYY(p.profile_last_checked) : 'Not verified';
       const newReg = Boolean(p.new_registration);
-      const regCnt = p.new_registration_count || 0;
       const actNeeded = Boolean(p.crm_action_needed);
 
-      const ownerOpts = [`<option value="">Managed by: Unassigned</option>`]
+      const intakeVal = (newReg && actNeeded) ? 'both' : (newReg ? 'new_reg' : (actNeeded ? 'action' : 'ok'));
+      const intakeCls = actNeeded
+        ? 'bg-rose-50 text-rose-800 border-rose-300 font-semibold'
+        : (newReg ? 'bg-emerald-50 text-emerald-800 border-emerald-300 font-semibold' : 'bg-white text-slate-700 border-slate-300');
+
+      const ownerOpts = [`<option value="">Assign Owner...</option>`]
         .concat(crmTeamOwners.map(n => `<option value="${escapeHtml(n)}" ${n === owner ? 'selected' : ''}>${escapeHtml(n)}</option>`));
       if (owner && !crmTeamOwners.includes(owner)) {
         ownerOpts.push(`<option value="${escapeHtml(owner)}" selected>${escapeHtml(owner)}</option>`);
@@ -8226,20 +8344,15 @@
       const psSelectCls = getProfileStatusStyle(ps);
 
       const profileLinkHtml = purl
-        ? `<a href="${escapeHtml(purl)}" target="_blank" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-mono text-[10px] font-semibold" title="Open Accelerator Profile: ${escapeHtml(purl)}"><span>Profile</span><i data-lucide="external-link" class="w-2.5 h-2.5"></i></a>
-           <button onclick="promptSetProfileUrlFromBtn(this, ${p.id}, '${sourceRoom}')" data-url="${escapeHtml(purl)}" class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-600 hover:text-slate-900 font-mono text-[9px] cursor-pointer" title="Edit Accelerator Profile URL">Edit URL</button>`
-        : `<button onclick="promptSetProfileUrlFromBtn(this, ${p.id}, '${sourceRoom}')" data-url="" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-mono text-[10px] cursor-pointer" title="Set actual Accelerator Listing URL (distinct from Form & Portal)">+ Profile Link</button>`;
-
-      const regBtnCls = newReg
-        ? 'bg-emerald-100 text-emerald-900 border-emerald-300 font-bold'
-        : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50';
-
-      const actBtnCls = actNeeded
-        ? 'bg-rose-100 text-rose-800 border-rose-300 font-bold'
-        : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50';
+        ? `<a href="${escapeHtml(purl)}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-mono text-[10px] font-bold shadow-xs" title="Open Accelerator Profile: ${escapeHtml(purl)}"><span>Profile Link</span><i data-lucide="external-link" class="w-2.5 h-2.5"></i></a>
+           <button onclick="promptSetProfileUrlFromBtn(this, ${p.id}, '${sourceRoom}')" data-url="${escapeHtml(purl)}" class="px-1.5 py-1 rounded bg-white border border-slate-300 text-slate-600 hover:text-slate-900 font-mono text-[9px] cursor-pointer" title="Edit Accelerator Profile URL">Edit</button>`
+        : `<button onclick="promptSetProfileUrlFromBtn(this, ${p.id}, '${sourceRoom}')" data-url="" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-700 hover:bg-blue-800 text-white font-mono text-[10px] font-bold shadow-xs cursor-pointer" title="Add main Eupnea Accelerator Profile Listing URL">+ Profile Link</button>`;
 
       return `
-        <div class="space-y-1.5 min-w-[195px]">
+        <div class="space-y-1.5 min-w-[205px]">
+          <div class="flex items-center gap-1 flex-wrap">
+            ${profileLinkHtml}
+          </div>
           <select onchange="savePlatformCrmQuick(${p.id}, { profile_status: this.value }, '${sourceRoom}')" class="w-full rounded-md border px-2 py-1 text-[11px] font-mono font-semibold cursor-pointer ${psSelectCls}" title="Accelerator Profile Status">
             <option value="" ${ps === '' ? 'selected' : ''}>Profile: Not Created</option>
             <option value="Created" ${ps === 'Created' ? 'selected' : ''}>Created</option>
@@ -8247,24 +8360,80 @@
             <option value="Live" ${ps === 'Live' ? 'selected' : ''}>Live</option>
             <option value="Receiving Registrations" ${ps === 'Receiving Registrations' ? 'selected' : ''}>Receiving Registrations</option>
           </select>
-          <select onchange="savePlatformCrmQuick(${p.id}, { profile_managed_by: this.value }, '${sourceRoom}')" class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-sans text-slate-800 cursor-pointer" title="Profile Managed by">
+          <select onchange="savePlatformCrmQuick(${p.id}, { profile_managed_by: this.value }, '${sourceRoom}')" class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-sans text-slate-800 cursor-pointer" title="Assign Profile Owner">
             ${ownerOpts.join('')}
           </select>
-          <div class="flex items-center gap-1 flex-wrap">
-            ${profileLinkHtml}
-            <button onclick="savePlatformCrmQuick(${p.id}, { new_registration: ${!newReg} }, '${sourceRoom}')" class="px-1.5 py-0.5 rounded border font-mono text-[9px] cursor-pointer ${regBtnCls}" title="Toggle New Registration received flag">
-              ${newReg ? `New Reg (${regCnt || 1})` : 'No New Reg'}
-            </button>
-            <button onclick="savePlatformCrmQuick(${p.id}, { crm_action_needed: ${!actNeeded} }, '${sourceRoom}')" class="px-1.5 py-0.5 rounded border font-mono text-[9px] cursor-pointer ${actBtnCls}" title="Flag Action Needed">
-              ${actNeeded ? 'Action Due' : 'OK'}
-            </button>
-          </div>
+          <select onchange="handleIntakeStatusChange(${p.id}, this.value, '${sourceRoom}')" class="w-full rounded-md border px-2 py-1 text-[10px] font-mono cursor-pointer ${intakeCls}" title="Combined Intake Status">
+            <option value="ok" ${intakeVal === 'ok' ? 'selected' : ''}>Intake: Up to Date</option>
+            <option value="new_reg" ${intakeVal === 'new_reg' ? 'selected' : ''}>Intake: New Registration</option>
+            <option value="action" ${intakeVal === 'action' ? 'selected' : ''}>Intake: Action Needed</option>
+            <option value="both" ${intakeVal === 'both' ? 'selected' : ''}>Intake: New Reg + Action</option>
+          </select>
           <div class="text-[9px] font-mono text-slate-500 flex items-center justify-between gap-1">
-            <span title="Profile Last Checked">Checked: ${escapeHtml(checkedStr)}</span>
-            <button onclick="savePlatformCrmQuick(${p.id}, { mark_checked: true }, '${sourceRoom}')" class="text-blue-700 hover:underline font-semibold cursor-pointer" title="Stamp Checked Now">Check</button>
+            <span title="Last Verified Date">Verified: ${escapeHtml(checkedStr)}</span>
+            <button onclick="savePlatformCrmQuick(${p.id}, { mark_checked: true }, '${sourceRoom}')" class="text-blue-700 hover:underline font-semibold cursor-pointer" title="Verify & stamp link check date">Verify Link</button>
           </div>
         </div>
       `;
+    }
+
+    function handleIntakeStatusChange(platformId, val, sourceRoom = 'presence') {
+      const payload = {
+        new_registration: (val === 'new_reg' || val === 'both'),
+        crm_action_needed: (val === 'action' || val === 'both')
+      };
+      savePlatformCrmQuick(platformId, payload, sourceRoom);
+    }
+
+    function toggleSelectAllRows(scope, checked) {
+      document.querySelectorAll(`.bulk-row-cb-${scope}`).forEach(cb => { cb.checked = checked; });
+      updateBulkBar(scope);
+    }
+
+    function updateBulkBar(scope) {
+      const checked = Array.from(document.querySelectorAll(`.bulk-row-cb-${scope}:checked`));
+      const bar = document.getElementById(`bulk-bar-${scope}`);
+      const cnt = document.getElementById(`bulk-count-${scope}`);
+      if (cnt) cnt.innerText = checked.length;
+      if (bar) {
+        if (checked.length > 0) bar.classList.remove('hidden');
+        else bar.classList.add('hidden');
+      }
+    }
+
+    async function executeBulkCrmAction(scope, flagNotSuitable = false) {
+      const ids = Array.from(document.querySelectorAll(`.bulk-row-cb-${scope}:checked`)).map(cb => parseInt(cb.value, 10)).filter(Boolean);
+      if (!ids.length) return;
+      const payload = { platform_ids: ids, mark_checked: true };
+      if (flagNotSuitable) {
+        payload.status = 'not_suitable';
+      } else {
+        const owner = document.getElementById(`bulk-owner-${scope}`)?.value;
+        const ps = document.getElementById(`bulk-ps-${scope}`)?.value;
+        const intake = document.getElementById(`bulk-intake-${scope}`)?.value;
+        if (owner) payload.profile_managed_by = owner;
+        if (ps) payload.profile_status = ps;
+        if (intake === 'ok') { payload.new_registration = false; payload.crm_action_needed = false; }
+        else if (intake === 'new_reg') { payload.new_registration = true; payload.crm_action_needed = false; }
+        else if (intake === 'action') { payload.new_registration = false; payload.crm_action_needed = true; }
+      }
+      try {
+        const res = await fetch('/api/platforms/crm/bulk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || 'Bulk update failed');
+        if (d.profile_crm_summary) updateCrmBadgesFromSummary(d.profile_crm_summary);
+        showToast(`Bulk updated ${d.updated_count} platforms.`, 'success');
+        const selAll = document.getElementById(`select-all-${scope}`);
+        if (selAll) selAll.checked = false;
+        if (scope === 'presence') await loadPresencePlatforms();
+        if (scope === 'review') await loadReviewQueue();
+      } catch (err) {
+        showToast('Bulk update error: ' + err.message, 'error');
+      }
     }
 
     async function savePlatformCrmQuick(platformId, payload, sourceRoom = 'presence') {
@@ -8439,7 +8608,7 @@
           const purl = (p.profile_url || '').trim();
           const portalUrl = p.url || `https://${p.domain}`;
           const formUrl = p.form_url || '';
-          const checkedStr = p.profile_last_checked ? p.profile_last_checked.slice(0, 16) : 'Never';
+          const checkedStr = p.profile_last_checked ? formatDateDDMMMYYYY(p.profile_last_checked) : 'Never';
           const newReg = Boolean(p.new_registration);
           const regCnt = p.new_registration_count || 0;
           const actNeeded = Boolean(p.crm_action_needed);
@@ -8479,7 +8648,7 @@
               <td class="py-3 px-3 font-mono">
                 <div class="text-xs font-semibold ${p.crm_needs_check ? 'text-rose-700' : 'text-slate-800'}">${escapeHtml(checkedStr)}</div>
                 ${p.crm_needs_check ? `<span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[9px] font-bold">Audit Check Due</span>` : ''}
-                <button onclick="savePlatformCrmQuick(${p.id}, { mark_checked: true }, 'profiles')" class="block mt-1 text-[10px] text-blue-700 hover:underline font-semibold cursor-pointer">✓ Stamp Checked Now</button>
+                <button onclick="savePlatformCrmQuick(${p.id}, { mark_checked: true }, 'profiles')" class="block mt-1 text-[10px] text-blue-700 hover:underline font-semibold cursor-pointer">Verify Link</button>
               </td>
               <td class="py-3 px-3">
                 <div class="flex items-center gap-1.5 flex-wrap">

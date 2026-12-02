@@ -148,6 +148,8 @@ EXCLUDED_DOMAINS = (
     "ifc.org", "uschamber.com", "menterpriseafrica.com", "cpapracticeadvisor.com",
     "captureagent", "creativedestructionlab.com", "nm.org", "techloy.com",
     "newsroom.", "sifted.eu", "eu-startups.com", "uktech.news",
+    "startup.google.com", "crunchbase.com", "techstars.com", "masschallenge.org",
+    "ycombinator.com", "seedcamp.com", "antler.co", "entrepreneurfirst.com",
 )
 
 NON_PLATFORM_CONTENT_MARKERS = (
@@ -161,7 +163,7 @@ VERIFIED_HOSTING_DOMAINS = {
     "vestbee.com", "younoodle.com", "pitgrowth.com", "startupcorners.com",
     "switchpitch.com", "mentornity.com", "acceleratorapp.co", "dealum.com",
     "openvc.app", "submittable.com", "proseeder.com", "evalato.com",
-    "skipsolabs.com", "goodgrants.com", "reviewr.com", "awardstage.com",
+    "skipsolabs.com", "skipso.com", "goodgrants.com", "reviewr.com", "awardstage.com",
 }
 
 SECTOR_PORTAL_SEEDS: Dict[str, List[Tuple[str, str, str]]] = {
@@ -893,7 +895,7 @@ def _probe_candidate_via_agent_browser(
     match_score = min(100, match_score)
 
     clean_name = page_title.split(" | ")[0].split(" - ")[0].strip()[:70] or resolved_dom
-    if clean_name.lower() in ("home", "welcome", "index"):
+    if clean_name.lower() in ("home", "welcome", "index") or any(w in clean_name.lower() for w in ("just a moment", "attention required", "access denied", "cloudflare", "verify you are human")):
         clean_name = (cand.get("name") or resolved_dom).strip()[:70]
     if not meta_desc:
         meta_desc = (
@@ -1030,7 +1032,7 @@ def execute_bespoke_search(prompt: str, db_path: str = DEFAULT_DB_PATH) -> Dict[
                 break
             row = item["row"]
             dom = (row["domain"] or "").lower().replace("www.", "")
-            if dom in seen_res_domains:
+            if dom in seen_res_domains or any(bad in dom for bad in EXCLUDED_DOMAINS):
                 continue
             seen_res_domains.add(dom)
             home_u = row.get("url") or f"https://{dom}/"

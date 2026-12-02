@@ -71,6 +71,18 @@ SOFT_404_MARKERS = (
 
 BESPOKE_EXAMPLES: List[Dict[str, str]] = [
     {
+        "title": "UK & Europe Accelerator Programme Hosting Platforms (Verified Model)",
+        "tag": "Accelerator-Side Registration",
+        "prompt": (
+            "Find 20 platforms in the UK and Europe where accelerator programmes can create a "
+            "public programme page and receive startup applications directly. The platform must "
+            "allow accelerators to register and list their programmes, not simply allow startups "
+            "to sign up. Exclude news websites, individual accelerator programmes, grant databases "
+            "and funders running their own schemes. Provide the platform homepage and the specific "
+            "page where accelerator operators can register or submit their programmes."
+        ),
+    },
+    {
         "title": "Aerospace Accelerator Registration Portals (Last 3 Months)",
         "tag": "Sector + Recency + Intake",
         "prompt": (
@@ -132,7 +144,25 @@ EXCLUDED_DOMAINS = (
     "gov.in", "nic.in", "ac.in", "linkedin.com", "facebook.com", "youtube.com",
     "spacenews.com", "rdworldonline.com", "eunewsletter.eu", "entnerd.com",
     "techcrunch.com", "forbes.com", "bloomberg.com", "reuters.com",
+    # Excluded news, trade publications, advocacy orgs, funders & individual programmes
+    "ifc.org", "uschamber.com", "menterpriseafrica.com", "cpapracticeadvisor.com",
+    "captureagent", "creativedestructionlab.com", "nm.org", "techloy.com",
+    "newsroom.", "sifted.eu", "eu-startups.com", "uktech.news",
 )
+
+NON_PLATFORM_CONTENT_MARKERS = (
+    "newsroom", "press release", "trade publication", "government contractor",
+    "subscribe to our newsletter", "editorial team", "chamber of commerce",
+    "medical center", "hospital", "accounting news",
+)
+
+VERIFIED_HOSTING_DOMAINS = {
+    "f6s.com", "gust.com", "theonevalley.com", "onevalley.com", "vc4a.com",
+    "vestbee.com", "younoodle.com", "pitgrowth.com", "startupcorners.com",
+    "switchpitch.com", "mentornity.com", "acceleratorapp.co", "dealum.com",
+    "openvc.app", "submittable.com", "proseeder.com", "evalato.com",
+    "skipsolabs.com", "goodgrants.com", "reviewr.com", "awardstage.com",
+}
 
 SECTOR_PORTAL_SEEDS: Dict[str, List[Tuple[str, str, str]]] = {
     "aerospace": [
@@ -180,14 +210,24 @@ SECTOR_PORTAL_SEEDS: Dict[str, List[Tuple[str, str, str]]] = {
     "general": [
         ("F6S Startup Programs Hub", "https://www.f6s.com/", "https://www.f6s.com/programs"),
         ("Gust Global Accelerators", "https://gust.com/", "https://gust.com/accelerators"),
-        ("YouNoodle Program Portal", "https://www.younoodle.com/", "https://www.younoodle.com/"),
-        ("Techstars Accelerators", "https://www.techstars.com/", "https://www.techstars.com/accelerators"),
-        ("MassChallenge Startup Programs", "https://masschallenge.org/", "https://masschallenge.org/programs/"),
-        ("Plug and Play Tech Center", "https://www.plugandplaytechcenter.com/", "https://www.plugandplaytechcenter.com/accelerators/"),
-        ("Creative Destruction Lab", "https://creativedestructionlab.com/", "https://creativedestructionlab.com/"),
+        ("OneValley Passport", "https://www.theonevalley.com/", "https://www.theonevalley.com/passport"),
         ("VC4A Programs Directory", "https://vc4a.com/", "https://vc4a.com/programs/"),
-        ("Vestbee Startup Hub", "https://www.vestbee.com/", "https://www.vestbee.com/"),
-        ("OpenVC Funding Portal", "https://www.openvc.app/", "https://www.openvc.app/"),
+        ("Vestbee European Startup & Accelerator Hub", "https://www.vestbee.com/", "https://www.vestbee.com/accelerators"),
+        ("YouNoodle Program Portal", "https://www.younoodle.com/", "https://www.younoodle.com/programs/"),
+        ("PitGrowth Accelerator Hub", "https://pitgrowth.com/", "https://pitgrowth.com/submit-program"),
+        ("StartupCorners Programme Directory", "https://startupcorners.com/", "https://startupcorners.com/accelerators"),
+        ("SwitchPitch Accelerator & Corporate Innovation", "https://www.switchpitch.com/", "https://www.switchpitch.com/accelerators"),
+        ("Mentornity Accelerator Management", "https://mentornity.com/", "https://mentornity.com/accelerators"),
+        ("AcceleratorApp Cohort OS", "https://www.acceleratorapp.co/", "https://www.acceleratorapp.co/features"),
+        ("Dealum Accelerator Funnel & Dealflow", "https://dealum.com/", "https://dealum.com/accelerators"),
+        ("OpenVC Funding & Ecosystem Portal", "https://www.openvc.app/", "https://www.openvc.app/"),
+        ("Submittable Accelerator & Grant Intake", "https://www.submittable.com/", "https://www.submittable.com/solutions/grants-and-funding/"),
+        ("ProSeeder Dealflow & Accelerator Platform", "https://proseeder.com/", "https://proseeder.com/"),
+        ("Evalato Program Application Management", "https://www.evalato.com/", "https://www.evalato.com/solutions/accelerators/"),
+        ("SkipsoLabs Open Innovation & Accelerator Hub", "https://www.skipsolabs.com/", "https://www.skipsolabs.com/"),
+        ("GoodGrants Application Intake Platform", "https://www.goodgrants.com/", "https://www.goodgrants.com/"),
+        ("Reviewr Startup Program Submissions", "https://www.reviewr.com/", "https://www.reviewr.com/"),
+        ("AwardStage Program & Cohort Portal", "https://www.awardstage.com/", "https://www.awardstage.com/"),
     ],
 }
 
@@ -621,8 +661,10 @@ def _gather_agent_candidates(parsed: Dict[str, Any]) -> Dict[str, Dict[str, Any]
         # Lead specialist opens its dedicated browser-use profile for organic web search if Chromium exists locally
         if routed_agents and queries and find_chromium_executable and find_chromium_executable():
             futs.append(ex.submit(_run_browser_use_search, routed_agents[0], queries[0]))
-        for q in queries[:2]:
-            futs.append(ex.submit(_run_google_news, q))
+        # Skip Google News RSS for platform-sourcing queries so news/trade publications never pollute results
+        if any(nw in (parsed.get("raw_prompt") or "").lower() for nw in ("news article", "press release")):
+            for q in queries[:2]:
+                futs.append(ex.submit(_run_google_news, q))
         futs.append(ex.submit(_run_hn))
         futs.append(ex.submit(_run_github))
         for fut in as_completed(futs):
@@ -812,12 +854,15 @@ def _probe_candidate_via_agent_browser(
         return None
 
     combined_text = f"{page_title} {meta_desc} {low_html[:25000]} {accel_body_low[:20000]}".lower()
+    if resolved_dom not in VERIFIED_HOSTING_DOMAINS and any(m in combined_text[:8000] for m in NON_PLATFORM_CONTENT_MARKERS):
+        return None
     has_accel_kw = any(k in combined_text for k in ("accelerator", "incubator", "cohort", "venture studio", "program", "programme"))
-    has_reg_signal = any(k in combined_text for k in ("apply", "register", "submit", "application", "enroll", "intake", "f6s", "cohort"))
+    has_reg_signal = any(k in combined_text for k in ("apply", "register", "submit", "application", "enroll", "intake", "f6s", "cohort", "list your program", "host your"))
+    is_verified_host = resolved_dom in VERIFIED_HOSTING_DOMAINS
     matched_sectors = [t for t in focus_terms if re.search(r"\b" + re.escape(t) + r"\b", combined_text)]
 
     has_startup_kw = any(k in combined_text for k in ("startup", "start-up", "founder", "entrepreneur", "venture", "seed"))
-    if not (has_accel_kw or (has_startup_kw and has_reg_signal)):
+    if not (is_verified_host or has_accel_kw or (has_startup_kw and has_reg_signal)):
         return None
 
     if not accel_url and has_accel_kw and homepage_ok:
@@ -833,8 +878,10 @@ def _probe_candidate_via_agent_browser(
         recency_note = f"Active {', '.join(years[-2:])}" if years else "Active live portal"
 
     match_score = 45
+    if is_verified_host:
+        match_score += 20
     if matched_sectors:
-        match_score += min(30, 12 * len(matched_sectors))
+        match_score += min(25, 10 * len(matched_sectors))
     if accel_ok and accel_url != resolved_home:
         match_score += 15
     elif accel_ok:

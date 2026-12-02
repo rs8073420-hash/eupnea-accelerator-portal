@@ -5517,8 +5517,8 @@
                   ${pricingBadgeHtml}
                 </div>
               </td>
-              <td class="py-3 px-3 align-top whitespace-nowrap">
-                <div class="flex items-center gap-1.5">${linkFormEl}${linkPortalEl}</div>
+              <td class="py-3 px-3 align-top">
+                ${buildPortalLinkButtonsHtml(p)}
               </td>
               <td class="py-3 px-3 align-top">
                 ${buildPlatformCrmCellHtml(p, 'presence')}
@@ -5770,8 +5770,8 @@
                   ${pricingBadgeHtml}
                 </div>
               </td>
-              <td class="py-3 px-3 align-top whitespace-nowrap">
-                <div class="flex items-center gap-1.5">${actionFormBtn}${actionPortalBtn}</div>
+              <td class="py-3 px-3 align-top">
+                ${buildPortalLinkButtonsHtml(p)}
               </td>
               <td class="py-3 px-3 align-top">
                 ${buildPlatformCrmCellHtml(p, 'review')}
@@ -6205,7 +6205,7 @@
           fHttpEl.innerText = formOk ? `${p.form_http_status || 200} OK` : `BROKEN (${p.form_http_status || 'ERR'})`;
           fHttpEl.className = formOk ? "text-emerald-700 font-semibold" : "text-rose-700 font-semibold";
         }
-        if (checkedEl) checkedEl.innerText = p.link_checked_at ? p.link_checked_at.slice(0, 16) : 'Verified Live';
+        if (checkedEl) checkedEl.innerText = formatDateTimeDDMMMYYYY(p.link_checked_at);
         if (sentryPill) {
           if (portalOk && formOk) {
             sentryPill.className = "px-2 py-0.5 rounded text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-800 font-bold";
@@ -8294,22 +8294,78 @@
       return `${m[3]} ${months[idx]} ${m[1]}`;
     }
 
+    function formatDateTimeDDMMMYYYY(ts) {
+      if (!ts) return 'Not checked';
+      const s = String(ts).trim();
+      const dateStr = formatDateDDMMMYYYY(s);
+      const tm = s.match(/\b(\d{2}:\d{2})/);
+      return tm ? `${dateStr}, ${tm[1]}` : dateStr;
+    }
+
     function buildClickablePricingBadgeHtml(p, portalUrl) {
-      const model = (p.smartmatch_model || '').toLowerCase();
-      let label = '';
-      let cls = 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
+      const model = (p.smartmatch_model || '').toLowerCase().trim();
+      let label = 'Unknown';
+      let cls = 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200';
       if (model === 'freemium' || (p.smartmatch_free && p.smartmatch_paid)) {
         label = 'Freemium';
         cls = 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100';
-      } else if (model === 'free' || p.smartmatch_free) {
+      } else if (model === 'free' || (p.smartmatch_free && !p.smartmatch_paid)) {
         label = 'Free';
         cls = 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100';
-      } else if (model === 'licence' || model === 'paid' || p.smartmatch_paid) {
-        label = model === 'paid' ? 'Paid' : 'Licence';
+      } else if (model === 'paid' || model === 'licence' || p.smartmatch_paid) {
+        label = 'Paid';
         cls = 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100';
       }
-      if (!label) return '';
-      return `<a href="${escapeHtml(portalUrl)}" target="_blank" class="px-1.5 py-0.5 rounded text-[9px] border font-mono font-semibold inline-flex items-center gap-0.5 ${cls}" title="Open pricing / platform details (${label})">${label} ↗</a>`;
+      return `<a href="${escapeHtml(portalUrl)}" target="_blank" class="px-1.5 py-0.5 rounded text-[9px] border font-mono font-semibold inline-flex items-center gap-0.5 ${cls}" title="Programme listing pricing: ${label}">${label} ↗</a>`;
+    }
+
+    function buildPortalLinkButtonsHtml(p) {
+      const portalUrl = (p.url || '').trim() || `https://${p.domain}`;
+      const formUrl = (p.form_url || '').trim();
+      const portalOk = Boolean(p.portal_link_ok);
+      const formOk = Boolean(p.form_link_ok) && Boolean(formUrl);
+      const pStatus = Number(p.portal_http_status || 0);
+      const isRedirect = pStatus >= 300 && pStatus < 400;
+      const primaryUrl = formOk ? formUrl : portalUrl;
+      const primaryTitle = formOk
+        ? `Open platform registration / listing page: ${formUrl}`
+        : `Open platform portal: ${portalUrl}${!portalOk ? ` (Flagged: ${p.link_error || 'HTTP ' + (pStatus || 'Err')})` : ''}`;
+
+      const primaryBtnCls = portalOk
+        ? 'bg-slate-900 hover:bg-slate-800 text-white border-slate-900'
+        : 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-300';
+
+      const secondaryBtn = (formUrl && formUrl !== portalUrl)
+        ? (formOk
+            ? `<a href="${escapeHtml(portalUrl)}" target="_blank" class="px-2 py-1 rounded-md bg-white hover:bg-slate-100 text-slate-700 font-mono font-medium inline-flex items-center gap-1 text-[10px] border border-slate-300 transition-colors" title="Open homepage: ${escapeHtml(portalUrl)}"><span>Home</span><i data-lucide="external-link" class="w-2.5 h-2.5"></i></a>`
+            : `<a href="${escapeHtml(formUrl)}" target="_blank" class="px-2 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 font-mono font-medium inline-flex items-center gap-1 text-[10px] border border-amber-300 transition-colors" title="Form URL flagged (HTTP ${p.form_http_status || 'Err'}) — click to inspect"><span>Form ⚠</span></a>`)
+        : '';
+
+      let flagHtml = '';
+      if (!portalOk) {
+        flagHtml = `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-mono text-[9px] font-semibold" title="${escapeHtml(p.link_error || 'Broken or inaccessible URL')}">Flagged: HTTP ${pStatus || 'Err'}</span>`;
+      } else if (isRedirect) {
+        flagHtml = `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 font-mono text-[9px] font-semibold" title="URL redirects (HTTP ${pStatus})">Redirect (${pStatus})</span>`;
+      } else {
+        flagHtml = `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[9px]" title="Link verified OK">HTTP ${pStatus || 200}</span>`;
+      }
+
+      const checkedLabel = formatDateTimeDDMMMYYYY(p.link_checked_at);
+
+      return `
+        <div class="space-y-1">
+          <div class="flex items-center gap-1 flex-wrap">
+            <a href="${escapeHtml(primaryUrl)}" target="_blank" class="px-2.5 py-1 rounded-md font-mono font-semibold inline-flex items-center gap-1 text-[11px] border transition-colors ${primaryBtnCls}" title="${escapeHtml(primaryTitle)}">
+              <span>Portal Link</span><i data-lucide="external-link" class="w-2.5 h-2.5"></i>
+            </a>
+            ${secondaryBtn}
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${flagHtml}
+            <span class="text-[9px] font-mono text-slate-500" title="Last link verification date & time">Checked: ${escapeHtml(checkedLabel)}</span>
+          </div>
+        </div>
+      `;
     }
 
     function getProfileStatusStyle(ps) {

@@ -91,4 +91,15 @@ print("8. Hard Reject Platform (Blog):", res_reject["score"], res_reject["is_qua
 assert res_reject["score"] == 0
 assert res_reject["is_qualified"] is False
 
+# Test 9: Strategic Benefit Classification (Hub Registration Pipeline vs Prospecting / Marketing / 1-to-1)
+b_hub = pse.classify_platform_benefit({"name": "F6S", "domain": "f6s.com", "tier": "tier_1", "is_registration_hub": 1})
+b_pros = pse.classify_platform_benefit({"name": "Beauhurst Connect", "domain": "beauhurst.com", "high_level_category": "Investor Match & Capital Networks"})
+b_mkt = pse.classify_platform_benefit({"name": "TechCrunch UK", "domain": "techcrunch.com", "high_level_category": "Media, Press & Industry Publications"})
+b_1to1 = pse.classify_platform_benefit({"name": "Cambridge Founders Club", "domain": "cambridge.ac.uk", "high_level_category": "Direct Startup Engagement & Intake"})
+assert b_hub["primary_benefit"] == "Registration Pipeline Hub"
+assert b_pros["primary_benefit"] == "Founder Prospecting Tool"
+assert b_mkt["primary_benefit"] == "Marketing & Brand Reach"
+assert b_1to1["primary_benefit"] == "Direct 1-to-1 Engagement"
+print("9. Strategic Benefit Classification verified across all 4 categories!")
+
 print("\nALL GEMINI 4 HYDROGEN SCORING ENGINE UNIT TESTS PASSED 100%!")

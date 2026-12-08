@@ -2969,7 +2969,7 @@
                 <h3 class="font-syne font-bold text-lg text-slate-900">Created Profiles &amp; Active Listings CRM</h3>
               </div>
               <p class="text-xs text-slate-600 max-w-3xl leading-relaxed">
-                Dedicated workspace for every platform where Eupnea has created an Accelerator profile (<strong>Created</strong>, <strong>Pending Approval</strong>, <strong>Live</strong>, or <strong>Receiving Registrations</strong>). All platforms listed here are automatically excluded from new AI searches so teams never waste time re-reviewing existing profiles.
+                Dedicated workspace for Eupnea's active Accelerator listings (~90 platforms scored &amp; selected across hubs and strategic channels). Every profile is tracked either for strong <strong>Registration Pipeline Hub</strong> inflow or verified <strong>Founder Prospecting Tool</strong>, <strong>Marketing &amp; Brand Reach</strong>, or <strong>Direct 1-to-1 Engagement</strong> value.
               </p>
             </div>
             <div class="flex items-center gap-2 shrink-0 flex-wrap">
@@ -3021,6 +3021,13 @@
             <select id="profiles-crm-owner-filter" onchange="handleProfilesCrmFilter()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-800">
               <option value="all">All Team Owners</option>
               <option value="__unassigned__">Unassigned</option>
+            </select>
+            <select id="profiles-crm-benefit-filter" onchange="handleProfilesCrmFilter()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-800">
+              <option value="all">All Strategic Benefits</option>
+              <option value="Registration Pipeline Hub">Registration Pipeline Hub</option>
+              <option value="Founder Prospecting Tool">Founder Prospecting Tool</option>
+              <option value="Marketing &amp; Brand Reach">Marketing &amp; Brand Reach</option>
+              <option value="Direct 1-to-1 Engagement">Direct 1-to-1 Engagement</option>
             </select>
             <button onclick="toggleProfilesNewRegFilter()" id="profiles-newreg-btn" class="px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-xs font-semibold cursor-pointer hover:bg-sky-100">
               New Registrations Only
@@ -8398,6 +8405,10 @@
       }
 
       const psSelectCls = getProfileStatusStyle(ps);
+      const pBenefit = p.primary_benefit || (p.is_registration_hub ? 'Registration Pipeline Hub' : 'Direct 1-to-1 Engagement');
+      const benefitCls = pBenefit === 'Registration Pipeline Hub'
+        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+        : (pBenefit === 'Founder Prospecting Tool' ? 'bg-indigo-50 text-indigo-800 border-indigo-200' : (pBenefit === 'Marketing & Brand Reach' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-sky-50 text-sky-800 border-sky-200'));
 
       const profileLinkHtml = purl
         ? `<a href="${escapeHtml(purl)}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-mono text-[10px] font-bold shadow-xs" title="Open Accelerator Profile: ${escapeHtml(purl)}"><span>Profile Link</span><i data-lucide="external-link" class="w-2.5 h-2.5"></i></a>
@@ -8408,6 +8419,7 @@
         <div class="space-y-1.5 min-w-[205px]">
           <div class="flex items-center gap-1 flex-wrap">
             ${profileLinkHtml}
+            <span class="px-1.5 py-0.5 rounded border text-[9px] font-mono font-semibold ${benefitCls}" title="${escapeHtml(p.benefit_rationale || '')}">${escapeHtml(pBenefit)}</span>
           </div>
           <select onchange="savePlatformCrmQuick(${p.id}, { profile_status: this.value }, '${sourceRoom}')" class="w-full rounded-md border px-2 py-1 text-[11px] font-mono font-semibold cursor-pointer ${psSelectCls}" title="Accelerator Profile Status">
             <option value="" ${ps === '' ? 'selected' : ''}>Profile: Not Created</option>
@@ -8602,6 +8614,7 @@
       profilesCrmState.search = (document.getElementById('profiles-crm-search')?.value || '').trim();
       profilesCrmState.profileStatus = document.getElementById('profiles-crm-status-filter')?.value || 'all';
       profilesCrmState.managedBy = document.getElementById('profiles-crm-owner-filter')?.value || 'all';
+      profilesCrmState.primaryBenefit = document.getElementById('profiles-crm-benefit-filter')?.value || 'all';
       profilesCrmState.sortBy = document.getElementById('profiles-crm-sort')?.value || 'new_reg_first';
       loadProfilesCrmRoom();
     }
@@ -8637,6 +8650,7 @@
           has_profile_only: 'true',
           profile_status: profilesCrmState.profileStatus || 'all',
           managed_by: profilesCrmState.managedBy || 'all',
+          primary_benefit: profilesCrmState.primaryBenefit || 'all',
           new_registration_only: profilesCrmState.newRegOnly ? 'true' : 'false',
           action_needed_only: profilesCrmState.actionOnly ? 'true' : 'false',
           sort_by: profilesCrmState.sortBy || 'new_reg_first',
@@ -8680,6 +8694,14 @@
               <td class="py-3 px-3">
                 <button onclick="openPlatformDetail(${p.id})" class="font-syne font-bold text-xs text-slate-900 hover:text-blue-700 text-left cursor-pointer">${escapeHtml(p.name)}</button>
                 <div class="text-[11px] font-mono text-slate-500 mt-0.5">${escapeHtml(p.domain)} · Score ${p.score}</div>
+                <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
+                  <select onchange="savePlatformCrmQuick(${p.id}, { primary_benefit: this.value }, 'profiles')" class="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-slate-700 cursor-pointer" title="Primary Accelerator Listing Benefit">
+                    <option value="Registration Pipeline Hub" ${p.primary_benefit === 'Registration Pipeline Hub' ? 'selected' : ''}>Registration Pipeline Hub</option>
+                    <option value="Founder Prospecting Tool" ${p.primary_benefit === 'Founder Prospecting Tool' ? 'selected' : ''}>Founder Prospecting Tool</option>
+                    <option value="Marketing & Brand Reach" ${p.primary_benefit === 'Marketing & Brand Reach' ? 'selected' : ''}>Marketing &amp; Brand Reach</option>
+                    <option value="Direct 1-to-1 Engagement" ${p.primary_benefit === 'Direct 1-to-1 Engagement' ? 'selected' : ''}>Direct 1-to-1 Engagement</option>
+                  </select>
+                </div>
                 <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
                   ${purl ? `<a href="${escapeHtml(purl)}" target="_blank" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-mono text-[10px] font-semibold inline-flex items-center gap-1"><span>Open Profile</span><i data-lucide="external-link" class="w-2.5 h-2.5"></i></a>` : ''}
                   <button onclick="promptSetProfileUrlFromBtn(this, ${p.id}, 'profiles')" data-url="${escapeHtml(purl)}" class="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-mono text-[10px] cursor-pointer">${purl ? 'Edit Profile Link' : '+ Set Profile Link'}</button>

@@ -112,6 +112,7 @@ def ensure_platform_columns():
         ("crm_action_needed", "INTEGER DEFAULT 0"),
         ("crm_next_action", "TEXT DEFAULT ''"),
         ("crm_notes", "TEXT DEFAULT ''"),
+        ("primary_benefit", "TEXT DEFAULT ''"),
     ]
     for col, ddl in additions:
         if col not in existing:
@@ -130,6 +131,14 @@ def ensure_platform_columns():
             WHERE status = 'submitted' AND COALESCE(profile_status, '') = ''
             """
         )
+    # Backfill primary_benefit on active/listed records cleanly
+    unclassified = c.execute(
+        "SELECT id, name, domain, category, high_level_category, tier, is_registration_hub, intake_features, profile_status, new_registration_count, primary_benefit FROM platforms WHERE COALESCE(primary_benefit, '') = '' LIMIT 2000"
+    ).fetchall()
+    for ur in unclassified:
+        u_dict = dict(zip(["id", "name", "domain", "category", "high_level_category", "tier", "is_registration_hub", "intake_features", "profile_status", "new_registration_count", "primary_benefit"], ur))
+        cls_res = pse.classify_platform_benefit(u_dict)
+        c.execute("UPDATE platforms SET primary_benefit = ? WHERE id = ?", (cls_res["primary_benefit"], u_dict["id"]))
     conn.commit()
     conn.close()
 
@@ -161,7 +170,8 @@ def _compute_profile_crm_summary(c) -> Dict[str, Any]:
                profile_last_checked,
                COALESCE(new_registration, 0) AS new_reg,
                COALESCE(new_registration_count, 0) AS new_reg_cnt,
-               COALESCE(crm_action_needed, 0) AS act_needed
+               COALESCE(crm_action_needed, 0) AS act_needed,
+               COALESCE(primary_benefit, '') AS primary_benefit
         FROM platforms
         """
     ).fetchall()
@@ -177,6 +187,13 @@ def _compute_profile_crm_summary(c) -> Dict[str, Any]:
         "new_registrations_flagged": sum(1 for r in rows if r["new_reg"] == 1),
         "new_registrations_total_count": sum(int(r["new_reg_cnt"] or 0) for r in rows),
         "action_needed_count": sum(1 for r in rows if r["act_needed"] == 1),
+        "benefit_breakdown": {
+            "registration_pipeline_hub": sum(1 for r in rows if r["primary_benefit"] == "Registration Pipeline Hub"),
+            "founder_prospecting_tool": sum(1 for r in rows if r["primary_benefit"] == "Founder Prospecting Tool"),
+            "marketing_brand_reach": sum(1 for r in rows if r["primary_benefit"] == "Marketing & Brand Reach"),
+            "direct_1to1_engagement": sum(1 for r in rows if r["primary_benefit"] == "Direct 1-to-1 Engagement"),
+            "listed_hub_receiving_count": sum(1 for r in created_any if r["primary_benefit"] == "Registration Pipeline Hub" and (r["ps"] == "Receiving Registrations" or int(r["new_reg_cnt"] or 0) > 0)),
+        },
     }
 
 app.add_middleware(
@@ -236,6 +253,7 @@ class PlatformCRMUpdateRequest(BaseModel):
     crm_action_needed: Optional[bool] = None
     crm_next_action: Optional[str] = None
     crm_notes: Optional[str] = None
+    primary_benefit: Optional[str] = None
     mark_checked: Optional[bool] = True
 
 class AddManualPlatformRequest(BaseModel):
@@ -832,6 +850,7 @@ def get_platforms(
     managed_by: Optional[str] = Query(None),
     new_registration_only: bool = Query(False),
     action_needed_only: bool = Query(False),
+    primary_benefit: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     limit: int = Query(25, ge=1, le=100)
 ):
@@ -853,6 +872,7 @@ def get_platforms(
     if hasattr(managed_by, "default"): managed_by = managed_by.default
     if hasattr(new_registration_only, "default"): new_registration_only = bool(new_registration_only.default)
     if hasattr(action_needed_only, "default"): action_needed_only = bool(action_needed_only.default)
+    if hasattr(primary_benefit, "default"): primary_benefit = primary_benefit.default
     if hasattr(page, "default"): page = page.default or 1
     if hasattr(limit, "default"): limit = limit.default or 25
 
@@ -973,6 +993,10 @@ def get_platforms(
     if action_needed_only:
         query_parts.append("COALESCE(crm_action_needed, 0) = 1")
 
+    if primary_benefit and primary_benefit != "all":
+        query_parts.append("COALESCE(primary_benefit, '') = ?")
+        params.append(primary_benefit.strip())
+
     if search:
         query_parts.append("(name LIKE ? OR domain LIKE ? OR draft_pitch LIKE ? OR COALESCE(profile_managed_by, '') LIKE ? OR COALESCE(crm_notes, '') LIKE ?)")
         search_param = f"%{search}%"
@@ -1040,7 +1064,8 @@ def get_platforms(
                last_registration_at,
                COALESCE(crm_action_needed, 0) AS crm_action_needed,
                COALESCE(crm_next_action, '') AS crm_next_action,
-               COALESCE(crm_notes, '') AS crm_notes
+               COALESCE(crm_notes, '') AS crm_notes,
+               COALESCE(primary_benefit, '') AS primary_benefit
         FROM platforms
         WHERE {where_clause}
         {order_sql}
@@ -1076,6 +1101,10 @@ def get_platforms(
             item["criteria_breakdown_list"] = json.loads(item.get("criteria_breakdown") or "[]")
         except Exception:
             item["criteria_breakdown_list"] = []
+        benefit_info = pse.classify_platform_benefit(item)
+        item["primary_benefit"] = item.get("primary_benefit") or benefit_info["primary_benefit"]
+        item["benefit_rationale"] = benefit_info["benefit_rationale"]
+        item["expected_yield_grade"] = benefit_info["expected_yield_grade"]
         platforms.append(item)
     conn.close()
 
@@ -1507,6 +1536,11 @@ def update_platform_crm(platform_id: int, req: PlatformCRMUpdateRequest):
     act_needed = int(curr.get("crm_action_needed") or 0) if req.crm_action_needed is None else (1 if req.crm_action_needed else 0)
     next_act = curr.get("crm_next_action") or "" if req.crm_next_action is None else req.crm_next_action.strip()
     notes_val = curr.get("crm_notes") or "" if req.crm_notes is None else req.crm_notes.strip()
+    if req.primary_benefit is not None and req.primary_benefit != "" and req.primary_benefit not in pse.STRATEGIC_BENEFIT_TYPES:
+        raise HTTPException(status_code=400, detail=f"Invalid primary_benefit. Choose one of {pse.STRATEGIC_BENEFIT_TYPES}.")
+    benefit_val = (curr.get("primary_benefit") or "").strip() if req.primary_benefit is None else req.primary_benefit.strip()
+    if not benefit_val:
+        benefit_val = pse.classify_platform_benefit(curr)["primary_benefit"]
 
     last_checked_val = now_str if (req.mark_checked is not False) else (curr.get("profile_last_checked") or now_str)
 
@@ -1522,7 +1556,8 @@ def update_platform_crm(platform_id: int, req: PlatformCRMUpdateRequest):
             last_registration_at = ?,
             crm_action_needed = ?,
             crm_next_action = ?,
-            crm_notes = ?
+            crm_notes = ?,
+            primary_benefit = ?
         WHERE id = ?
         """,
         (
@@ -1536,6 +1571,7 @@ def update_platform_crm(platform_id: int, req: PlatformCRMUpdateRequest):
             act_needed,
             next_act,
             notes_val,
+            benefit_val,
             platform_id,
         ),
     )

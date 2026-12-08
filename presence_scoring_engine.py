@@ -616,6 +616,66 @@ def score_platform_record(platform: Dict[str, Any], verify_network: bool = False
     return ghe.GeminiHydrogenEngine.score_platform(platform, verify_network=verify_network, use_llm=use_llm)
 
 
+STRATEGIC_BENEFIT_TYPES = (
+    "Registration Pipeline Hub",
+    "Founder Prospecting Tool",
+    "Marketing & Brand Reach",
+    "Direct 1-to-1 Engagement",
+)
+
+
+def classify_platform_benefit(platform: Dict[str, Any]) -> Dict[str, str]:
+    """
+    Classifies why a platform deserves an active Eupnea Accelerator profile:
+    - Registration Pipeline Hub: multi-programme hubs expected to yield a strong registration pipeline
+    - Founder Prospecting Tool: startup/investor directories & databases used for outbound prospecting
+    - Marketing & Brand Reach: ranking indexes, review platforms, and press media for brand credibility/SEO
+    - Direct 1-to-1 Engagement: direct founder intake, university desks, and ecosystem communities
+    """
+    explicit = (platform.get("primary_benefit") or "").strip()
+    is_hub = bool(platform.get("is_registration_hub"))
+    tier = (platform.get("tier") or "").lower().strip()
+    hl = (platform.get("high_level_category") or "").lower()
+    cat = (platform.get("category") or "").lower()
+    dom = (platform.get("domain") or "").lower().strip()
+    name_low = (platform.get("name") or "").lower()
+    features = (platform.get("intake_features") or "").lower()
+    reg_cnt = int(platform.get("new_registration_count") or 0)
+    ps = (platform.get("profile_status") or "").strip()
+
+    if explicit in STRATEGIC_BENEFIT_TYPES:
+        benefit = explicit
+    elif is_hub or tier == "tier_1" or any(d in dom for d in ("f6s.com", "gust.com", "dealum.com", "onevalley", "eu-startups")):
+        benefit = "Registration Pipeline Hub"
+    elif (
+        "smartmatch" in hl
+        or "investor" in hl
+        or any(k in f"{dom} {name_low} {cat}" for k in ("beauhurst", "dealroom", "crunchbase", "pitchbook", "signal", "directory", "database", "finder", "scout", "matching"))
+    ):
+        benefit = "Founder Prospecting Tool"
+    elif any(k in f"{hl} {cat} {name_low}" for k in ("review", "ranking", "media", "press", "publication", "award", "list", "news", "blog", "visibility")):
+        benefit = "Marketing & Brand Reach"
+    else:
+        benefit = "Direct 1-to-1 Engagement"
+
+    rationale_map = {
+        "Registration Pipeline Hub": "Primary Registration Hub: expected to deliver strong recurring cohort registration pipeline.",
+        "Founder Prospecting Tool": "Prospecting Tool: enables Program & Sales teams to research and outreach active founders/investors.",
+        "Marketing & Brand Reach": "Marketing & Reach: strengthens organic SEO authority, third-party credibility & cohort brand visibility.",
+        "Direct 1-to-1 Engagement": "Direct 1-to-1 Engagement: supports tailored founder referrals, 1-on-1 conversations & community intake.",
+    }
+    yield_grade = (
+        "Active Pipeline"
+        if (ps == "Receiving Registrations" or reg_cnt > 0 or (benefit == "Registration Pipeline Hub" and tier == "tier_1"))
+        else ("Strategic Utility" if benefit != "Registration Pipeline Hub" else "Monitor Pipeline Yield")
+    )
+    return {
+        "primary_benefit": benefit,
+        "benefit_rationale": rationale_map[benefit],
+        "expected_yield_grade": yield_grade,
+    }
+
+
 def generate_eupnea_draft_listing(platform_name: str, domain: str, category: str) -> Dict[str, str]:
     clean_domain = domain.lower().replace(".", "_").replace("-", "_")
     tracking_code = f"https://eupnea.co.uk/?utm_source={clean_domain}&utm_medium=directory&utm_campaign=presence_2026"

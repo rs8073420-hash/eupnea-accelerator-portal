@@ -888,8 +888,9 @@ def get_platforms(
     action_needed_only: bool = Query(False),
     primary_benefit: Optional[str] = Query(None),
     listing_method: Optional[str] = Query(None),
+    global_search: bool = Query(False),
     page: int = Query(1, ge=1),
-    limit: int = Query(25, ge=1, le=100)
+    limit: int = Query(25, ge=1, le=500)
 ):
     # Resolve any FastAPI Query object default wrappers if called directly
     if hasattr(status, "default"): status = status.default
@@ -911,6 +912,7 @@ def get_platforms(
     if hasattr(action_needed_only, "default"): action_needed_only = bool(action_needed_only.default)
     if hasattr(primary_benefit, "default"): primary_benefit = primary_benefit.default
     if hasattr(listing_method, "default"): listing_method = listing_method.default
+    if hasattr(global_search, "default"): global_search = bool(global_search.default)
     if hasattr(page, "default"): page = page.default or 1
     if hasattr(limit, "default"): limit = limit.default or 25
 
@@ -1039,10 +1041,25 @@ def get_platforms(
         query_parts.append("COALESCE(listing_method, '') = ?")
         params.append(listing_method.strip())
 
+    if search and global_search:
+        # Global search bypasses tier/score/category narrowing so any added platform is always found
+        query_parts = ["status != 'dismissed'"]
+        params = []
+
     if search:
-        query_parts.append("(name LIKE ? OR domain LIKE ? OR draft_pitch LIKE ? OR COALESCE(profile_managed_by, '') LIKE ? OR COALESCE(crm_notes, '') LIKE ?)")
+        query_parts.append(
+            "("
+            "name LIKE ? OR domain LIKE ? OR COALESCE(url, '') LIKE ? OR COALESCE(form_url, '') LIKE ? "
+            "OR COALESCE(submitted_url, '') LIKE ? OR COALESCE(profile_url, '') LIKE ? "
+            "OR COALESCE(category, '') LIKE ? OR COALESCE(high_level_category, '') LIKE ? "
+            "OR COALESCE(draft_pitch, '') LIKE ? OR COALESCE(profile_managed_by, '') LIKE ? "
+            "OR COALESCE(profile_status, '') LIKE ? OR COALESCE(listing_method, '') LIKE ? "
+            "OR COALESCE(primary_benefit, '') LIKE ? OR COALESCE(crm_next_action, '') LIKE ? "
+            "OR COALESCE(crm_notes, '') LIKE ?"
+            ")"
+        )
         search_param = f"%{search}%"
-        params.extend([search_param, search_param, search_param, search_param, search_param])
+        params.extend([search_param] * 15)
 
     where_clause = " AND ".join(query_parts)
 

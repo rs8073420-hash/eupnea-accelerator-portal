@@ -1853,7 +1853,7 @@
     </aside>
 
     <!-- Workspace Main Content Area -->
-    <div class="flex-1 flex flex-col min-w-0 bg-[#070B14] light:bg-[#F8FAFC] overflow-y-auto">
+    <div class="flex-1 flex flex-col min-w-0 bg-[#070B14] light:bg-[#F8FAFC]">
       
       <!-- Workspace Sub-Header -->
       <div class="sticky top-16 z-30 min-h-14 px-6 py-2 border-b border-eupnea-border flex flex-wrap items-center justify-between gap-3 bg-white/95 backdrop-blur-md shadow-xs">
@@ -3123,13 +3123,13 @@
             <table class="w-full text-left text-xs border-collapse">
               <thead class="sticky top-0 z-10 font-mono uppercase text-[10px] text-slate-600 bg-slate-50 border-b border-slate-200">
                 <tr>
-                  <th class="py-2.5 px-3">Platform &amp; Profile Link</th>
-                  <th class="py-2.5 px-3">Profile Stage</th>
-                  <th class="py-2.5 px-3">Profile Managed by</th>
-                  <th class="py-2.5 px-3">Profile Last Checked</th>
-                  <th class="py-2.5 px-3">New Registration</th>
-                  <th class="py-2.5 px-3">Action Needed &amp; Notes</th>
-                  <th class="py-2.5 px-3 text-right">Manage</th>
+                  <th class="py-2.5 px-2.5">Platform &amp; Link</th>
+                  <th class="py-2.5 px-2.5">Profile Stage</th>
+                  <th class="py-2.5 px-2.5">Managed by</th>
+                  <th class="py-2.5 px-2.5">Last Checked</th>
+                  <th class="py-2.5 px-2.5">New Reg</th>
+                  <th class="py-2.5 px-2.5">Action &amp; Notes</th>
+                  <th class="py-2.5 px-2.5 text-right">Manage</th>
                 </tr>
               </thead>
               <tbody id="profiles-crm-tbody" class="divide-y divide-slate-200 font-sans">
@@ -9287,27 +9287,27 @@
         const cntEl = document.getElementById('profiles-crm-count-label');
 
         const renderExtraDirectoryRows = (extras, bannerText) => `
-            <tr class="bg-amber-50/80"><td colspan="7" class="py-2 px-3 text-[11px] font-mono font-bold text-amber-900">${bannerText}</td></tr>
+            <tr class="bg-amber-50/80"><td colspan="7" class="py-2 px-2.5 text-[11px] font-mono font-bold text-amber-900">${bannerText}</td></tr>
           ` + extras.map(p => `
             <tr class="hover:bg-slate-50 align-top">
-              <td class="py-3 px-3">
+              <td class="py-2.5 px-2.5 max-w-[210px]">
                 <button onclick="openPlatformDetail(${p.id})" class="font-syne font-bold text-xs text-slate-900 hover:text-blue-700 text-left cursor-pointer">${escapeHtml(p.name)}</button>
-                <div class="text-[11px] font-mono text-slate-500 mt-0.5">${escapeHtml(p.domain)} · Score ${p.score}</div>
-                <div class="mt-1 text-[10px] font-mono text-indigo-800">${escapeHtml(p.listing_method || 'Direct programme submission')}</div>
+                <div class="text-[11px] font-mono text-slate-500 mt-0.5 truncate">${escapeHtml(p.domain)} · Score ${p.score}</div>
+                <div class="mt-1 text-[10px] font-mono text-indigo-800 truncate">${escapeHtml(p.listing_method || 'Direct programme submission')}</div>
               </td>
-              <td class="py-3 px-3">
+              <td class="py-2.5 px-2.5">
                 <span class="inline-block px-2 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 font-mono text-[10px] font-semibold">Directory (${escapeHtml(p.status || 'in_review')})</span>
               </td>
-              <td class="py-3 px-3 font-mono text-xs text-slate-500">${escapeHtml(p.profile_managed_by || 'Unassigned')}</td>
-              <td class="py-3 px-3 font-mono text-xs text-slate-500">${p.profile_last_checked ? escapeHtml(formatDateDDMMMYYYY(p.profile_last_checked)) : 'Not set'}</td>
-              <td class="py-3 px-3">
-                <button onclick="savePlatformCrmQuick(${p.id}, { profile_status: 'Live' }, 'profiles')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap">+ Add to Created Profiles (Live)</button>
+              <td class="py-2.5 px-2.5 font-mono text-xs text-slate-500">${escapeHtml(p.profile_managed_by || 'Unassigned')}</td>
+              <td class="py-2.5 px-2.5 font-mono text-xs text-slate-500">${p.profile_last_checked ? escapeHtml(formatDateDDMMMYYYY(p.profile_last_checked)) : 'Not set'}</td>
+              <td class="py-2.5 px-2.5">
+                <button onclick="savePlatformCrmQuick(${p.id}, { profile_status: 'Live' }, 'profiles')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer whitespace-nowrap">+ Add to CRM (Live)</button>
               </td>
-              <td class="py-3 px-3 text-[11px] text-slate-600 max-w-xs">
-                <div class="font-mono text-[10px] text-slate-700">${escapeHtml(p.primary_benefit || 'Registration Pipeline Hub')}</div>
+              <td class="py-2.5 px-2.5 text-[11px] text-slate-600 max-w-[180px]">
+                <div class="font-mono text-[10px] text-slate-700 truncate">${escapeHtml(p.primary_benefit || 'Registration Pipeline Hub')}</div>
                 ${p.crm_notes ? `<div class="line-clamp-2 mt-0.5">${escapeHtml(p.crm_notes)}</div>` : ''}
               </td>
-              <td class="py-3 px-3 text-right whitespace-nowrap">
+              <td class="py-2.5 px-2.5 text-right whitespace-nowrap">
                 <button onclick="openPlatformDetail(${p.id})" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold cursor-pointer">Detail</button>
               </td>
             </tr>
@@ -9332,17 +9332,17 @@
 
           return `
             <tr class="hover:bg-slate-50 align-top">
-              <td class="py-3 px-3">
+              <td class="py-2.5 px-2.5 max-w-[210px]">
                 <button onclick="openPlatformDetail(${p.id})" class="font-syne font-bold text-xs text-slate-900 hover:text-blue-700 text-left cursor-pointer">${escapeHtml(p.name)}</button>
                 <div class="text-[11px] font-mono text-slate-500 mt-0.5">${escapeHtml(p.domain)} · Score ${p.score}</div>
-                <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
-                  <select onchange="savePlatformCrmQuick(${p.id}, { primary_benefit: this.value }, 'profiles')" class="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-slate-700 cursor-pointer" title="Primary Accelerator Listing Benefit">
+                <div class="mt-1.5 flex items-center gap-1 flex-wrap">
+                  <select onchange="savePlatformCrmQuick(${p.id}, { primary_benefit: this.value }, 'profiles')" class="max-w-[175px] rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-slate-700 cursor-pointer" title="Primary Accelerator Listing Benefit">
                     <option value="Registration Pipeline Hub" ${p.primary_benefit === 'Registration Pipeline Hub' ? 'selected' : ''}>Registration Pipeline Hub</option>
                     <option value="Founder Prospecting Tool" ${p.primary_benefit === 'Founder Prospecting Tool' ? 'selected' : ''}>Founder Prospecting Tool</option>
                     <option value="Marketing & Brand Reach" ${p.primary_benefit === 'Marketing & Brand Reach' ? 'selected' : ''}>Marketing &amp; Brand Reach</option>
                     <option value="Direct 1-to-1 Engagement" ${p.primary_benefit === 'Direct 1-to-1 Engagement' ? 'selected' : ''}>Direct 1-to-1 Engagement</option>
                   </select>
-                  <select onchange="savePlatformCrmQuick(${p.id}, { listing_method: this.value }, 'profiles')" class="rounded-md border border-indigo-200 bg-indigo-50/70 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-indigo-900 cursor-pointer" title="How Eupnea Can Be Listed">
+                  <select onchange="savePlatformCrmQuick(${p.id}, { listing_method: this.value }, 'profiles')" class="max-w-[175px] rounded-md border border-indigo-200 bg-indigo-50/70 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-indigo-900 cursor-pointer" title="How Eupnea Can Be Listed">
                     <option value="Direct programme submission" ${p.listing_method === 'Direct programme submission' ? 'selected' : ''}>Direct programme submission</option>
                     <option value="Email enquiry" ${p.listing_method === 'Email enquiry' ? 'selected' : ''}>Email enquiry</option>
                     <option value="Partnership opportunities" ${p.listing_method === 'Partnership opportunities' ? 'selected' : ''}>Partnership opportunities</option>
@@ -9358,8 +9358,8 @@
                   <a href="${escapeHtml(portalUrl)}" target="_blank" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-mono text-[9px] hover:bg-slate-200">Portal ↗</a>
                 </div>
               </td>
-              <td class="py-3 px-3">
-                <select onchange="savePlatformCrmQuick(${p.id}, { profile_status: this.value }, 'profiles')" class="rounded-lg border px-2.5 py-1.5 text-xs font-mono font-semibold cursor-pointer ${getProfileStatusStyle(ps)}">
+              <td class="py-2.5 px-2.5">
+                <select onchange="savePlatformCrmQuick(${p.id}, { profile_status: this.value }, 'profiles')" class="rounded-lg border px-2 py-1 text-[11px] font-mono font-semibold cursor-pointer max-w-[130px] ${getProfileStatusStyle(ps)}">
                   <option value="" ${ps === '' ? 'selected' : ''}>Remove (No Profile)</option>
                   <option value="Created" ${ps === 'Created' ? 'selected' : ''}>Created</option>
                   <option value="Pending Approval" ${ps === 'Pending Approval' ? 'selected' : ''}>Pending Approval</option>
@@ -9367,18 +9367,18 @@
                   <option value="Receiving Registrations" ${ps === 'Receiving Registrations' ? 'selected' : ''}>Receiving Registrations</option>
                 </select>
               </td>
-              <td class="py-3 px-3">
-                <select onchange="savePlatformCrmQuick(${p.id}, { profile_managed_by: this.value }, 'profiles')" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 cursor-pointer min-w-[160px]">
+              <td class="py-2.5 px-2.5">
+                <select onchange="savePlatformCrmQuick(${p.id}, { profile_managed_by: this.value }, 'profiles')" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 cursor-pointer min-w-[115px] max-w-[140px]">
                   ${ownerOpts.join('')}
                 </select>
               </td>
-              <td class="py-3 px-3 font-mono">
+              <td class="py-2.5 px-2.5 font-mono">
                 <div class="text-xs font-semibold ${p.crm_needs_check ? 'text-rose-700' : 'text-slate-800'}">${escapeHtml(checkedStr)}</div>
                 ${p.crm_needs_check ? `<span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[9px] font-bold">Audit Check Due</span>` : ''}
                 <button onclick="savePlatformCrmQuick(${p.id}, { mark_checked: true }, 'profiles')" class="block mt-1 text-[10px] text-blue-700 hover:underline font-semibold cursor-pointer">Verify Link</button>
               </td>
-              <td class="py-3 px-3">
-                <div class="flex items-center gap-1.5 flex-wrap">
+              <td class="py-2.5 px-2.5">
+                <div class="flex items-center gap-1 flex-wrap">
                   <button onclick="savePlatformCrmQuick(${p.id}, { new_registration: ${!newReg} }, 'profiles')" class="px-2 py-1 rounded-lg border font-mono text-[10px] font-semibold cursor-pointer ${newReg ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-white text-slate-600 border-slate-300'}">
                     ${newReg ? '● New Reg Flagged' : 'Flag New Reg'}
                   </button>
@@ -9386,8 +9386,8 @@
                 </div>
                 ${p.last_registration_at ? `<div class="text-[9px] font-mono text-slate-500 mt-1">Last reg: ${escapeHtml(p.last_registration_at.slice(0, 16))}</div>` : ''}
               </td>
-              <td class="py-3 px-3 max-w-xs">
-                <div class="flex items-center gap-1.5 mb-1">
+              <td class="py-2.5 px-2.5 max-w-[175px]">
+                <div class="flex items-center gap-1.5 mb-1 flex-wrap">
                   <button onclick="savePlatformCrmQuick(${p.id}, { crm_action_needed: ${!actNeeded} }, 'profiles')" class="px-2 py-0.5 rounded border font-mono text-[10px] font-semibold cursor-pointer ${actNeeded ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}">
                     ${actNeeded ? '⚠ Action Needed' : 'Up to Date'}
                   </button>
@@ -9396,7 +9396,7 @@
                 ${p.crm_next_action ? `<div class="text-[11px] font-semibold text-rose-800">${escapeHtml(p.crm_next_action)}</div>` : ''}
                 ${p.crm_notes ? `<div class="text-[11px] text-slate-600 line-clamp-2">${escapeHtml(p.crm_notes)}</div>` : '<div class="text-[10px] text-slate-400">No notes yet</div>'}
               </td>
-              <td class="py-3 px-3 text-right whitespace-nowrap">
+              <td class="py-2.5 px-2.5 text-right whitespace-nowrap">
                 <button onclick="openPlatformDetail(${p.id})" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold cursor-pointer">Detail</button>
               </td>
             </tr>

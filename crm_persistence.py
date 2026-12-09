@@ -38,6 +38,20 @@ CRM_SYNC_FIELDS = (
     "listing_method",
 )
 
+CUSTOM_PLATFORM_FIELDS = (
+    "name",
+    "domain",
+    "url",
+    "form_url",
+    "category",
+    "score",
+    "tier",
+    "high_level_category",
+    "submission_mode",
+    "is_core_target",
+    "is_registration_hub",
+)
+
 
 def _get_pg_dsn() -> str:
     dsn = (os.environ.get("DATABASE_URL") or "").strip()
@@ -158,7 +172,11 @@ def export_crm_snapshot(db_path: str) -> List[Dict[str, Any]]:
     conn.row_factory = sqlite3.Row
     try:
         rows = conn.execute("""
-            SELECT id, name, domain, status, submitted_url,
+            SELECT id, name, domain, url, form_url, category, score, tier, high_level_category,
+                   COALESCE(submission_mode, '') AS submission_mode,
+                   COALESCE(is_core_target, 1) AS is_core_target,
+                   COALESCE(is_registration_hub, 0) AS is_registration_hub,
+                   status, submitted_url,
                    COALESCE(profile_status, '') AS profile_status,
                    COALESCE(profile_managed_by, '') AS profile_managed_by,
                    COALESCE(profile_url, '') AS profile_url,
@@ -180,6 +198,7 @@ def export_crm_snapshot(db_path: str) -> List[Dict[str, Any]]:
                OR COALESCE(new_registration, 0) = 1
                OR COALESCE(new_registration_count, 0) > 0
                OR COALESCE(crm_action_needed, 0) = 1
+               OR COALESCE(submission_mode, '') = 'manual'
                OR status IN ('approved', 'submitted', 'not_suitable', 'dismissed')
         """).fetchall()
         records = []
@@ -195,10 +214,10 @@ def export_crm_snapshot(db_path: str) -> List[Dict[str, Any]]:
 
 
 def persist_platform_crm_record(platform_row: Dict[str, Any], db_path: str) -> None:
-    """Flushes single platform CRM state to local durable JSON snapshot & external PostgreSQL if set."""
+    """Flushes single platform CRM & custom-added state to local durable JSON snapshot & external PostgreSQL if set."""
     dom_key = _norm_domain(platform_row.get("domain", ""), int(platform_row["id"]))
     updated_at = platform_row.get("profile_last_checked") or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    payload = {f: platform_row.get(f) for f in CRM_SYNC_FIELDS}
+    payload = {f: platform_row.get(f) for f in (CRM_SYNC_FIELDS + CUSTOM_PLATFORM_FIELDS)}
 
     # Update local durable snapshot JSON
     snap_file = _snapshot_path(db_path)
@@ -261,6 +280,58 @@ def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, al
                 if dk in by_dom:
                     target = by_dom[dk]
             if target is None:
+                # Re-insert missing manually-added / custom platform if name & domain exist
+                c_name = str(ov.get("name") or "").strip()
+                c_dom = _norm_domain(str(ov.get("domain") or dom_raw or ""), 0)
+                if c_name and c_dom and not c_dom.startswith("id_"):
+                    try:
+                        c_url = str(ov.get("url") or f"https://{c_dom}")
+                        c_furl = str(ov.get("form_url") or c_url)
+                        c_cat = str(ov.get("category") or "Global Venture & Accelerator Hubs")
+                        c_hl = str(ov.get("high_level_category") or "Direct Startup Engagement & Intake")
+                        c_score = int(ov.get("score") or 90)
+                        c_tier = str(ov.get("tier") or "tier_1")
+                        c_stat = str(ov.get("status") or "submitted")
+                        c_ps = str(ov.get("profile_status") or ("Live" if c_stat == "submitted" else ""))
+                        c_owner = str(ov.get("profile_managed_by") or "")
+                        c_purl = str(ov.get("profile_url") or "")
+                        c_plc = str(ov.get("profile_last_checked") or datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+                        c_nreg = 1 if bool(ov.get("new_registration")) else 0
+                        c_ncnt = max(0, int(ov.get("new_registration_count") or 0))
+                        c_act = 1 if bool(ov.get("crm_action_needed")) else 0
+                        c_next = str(ov.get("crm_next_action") or "")
+                        c_notes = str(ov.get("crm_notes") or "")
+                        c_ben = str(ov.get("primary_benefit") or "Direct 1-to-1 Engagement")
+                        c_lm = str(ov.get("listing_method") or "Direct programme submission")
+                        c_utm = f"https://eupnea.co.uk/?utm_source={c_dom.replace('.', '_')}&utm_medium=directory&utm_campaign=accelerator_2026"
+                        cur = conn.execute(
+                            """
+                            INSERT INTO platforms (
+                                name, category, url, domain, form_url, score, score_reasons, draft_pitch,
+                                tracking_url, submitted_url, status, discovered_at, bot_verified, submission_mode, submitted_at,
+                                category_type, tier, intake_type, is_core_target, high_level_category,
+                                portal_link_ok, portal_http_status, form_link_ok, form_http_status,
+                                is_registration_hub, profile_status, profile_managed_by, profile_url, profile_last_checked,
+                                new_registration, new_registration_count, crm_action_needed, crm_next_action, crm_notes,
+                                primary_benefit, listing_method
+                            ) VALUES (?, ?, ?, ?, ?, ?, 'Restored manually added platform', 'Eupnea UK Accelerator listing', ?, ?, ?, CURRENT_TIMESTAMP, 1, 'manual', CURRENT_TIMESTAMP, 'submittable_directory', ?, 'direct_intake', 1, ?, 1, 200, 1, 200, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                c_name, c_cat, c_url, c_dom, c_furl, c_score, c_utm,
+                                str(ov.get("submitted_url") or c_url), c_stat, c_tier, c_hl,
+                                int(ov.get("is_registration_hub") or 0), c_ps, c_owner, c_purl, c_plc,
+                                c_nreg, c_ncnt, c_act, c_next, c_notes, c_ben, c_lm,
+                            ),
+                        )
+                        new_row = dict(conn.execute("SELECT * FROM platforms WHERE id = ?", (cur.lastrowid,)).fetchone())
+                        by_id[new_row["id"]] = new_row
+                        by_dom[c_dom] = new_row
+                        restored += 1
+                        if also_persist_remote:
+                            persist_platform_crm_record(new_row, db_path)
+                        continue
+                    except Exception as _ins_err:
+                        print(f"Custom platform restore notice ({c_dom}): {_ins_err}")
                 skipped += 1
                 continue
 

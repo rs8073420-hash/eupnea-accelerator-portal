@@ -1042,24 +1042,54 @@ def get_platforms(
         params.append(listing_method.strip())
 
     if search and global_search:
-        # Global search bypasses tier/score/category narrowing so any added platform is always found
-        query_parts = ["status != 'dismissed'"]
+        # Global search bypasses status/tier/score/category narrowing so EVERY platform in DB is findable
+        query_parts = ["1=1"]
         params = []
 
     if search:
-        query_parts.append(
-            "("
-            "name LIKE ? OR domain LIKE ? OR COALESCE(url, '') LIKE ? OR COALESCE(form_url, '') LIKE ? "
-            "OR COALESCE(submitted_url, '') LIKE ? OR COALESCE(profile_url, '') LIKE ? "
-            "OR COALESCE(category, '') LIKE ? OR COALESCE(high_level_category, '') LIKE ? "
-            "OR COALESCE(draft_pitch, '') LIKE ? OR COALESCE(profile_managed_by, '') LIKE ? "
-            "OR COALESCE(profile_status, '') LIKE ? OR COALESCE(listing_method, '') LIKE ? "
-            "OR COALESCE(primary_benefit, '') LIKE ? OR COALESCE(crm_next_action, '') LIKE ? "
-            "OR COALESCE(crm_notes, '') LIKE ?"
-            ")"
-        )
-        search_param = f"%{search}%"
-        params.extend([search_param] * 15)
+        raw_q = search.strip()
+        # Normalize pasted URLs (e.g. https://www.seedrs.com/foo -> seedrs.com)
+        cleaned_url_q = raw_q.lower()
+        for pref in ("https://", "http://", "www."):
+            if cleaned_url_q.startswith(pref):
+                cleaned_url_q = cleaned_url_q[len(pref):]
+        tokens = [t.strip() for t in raw_q.replace("/", " ").split() if t.strip()]
+        if not tokens:
+            tokens = [raw_q]
+
+        # Match ALL tokens across any searchable text column OR match compact space/hyphen/dot-stripped name/domain
+        compact_q = cleaned_url_q.replace(" ", "").replace("-", "").replace(".", "")
+        per_token_clauses = []
+        per_token_params: List[Any] = []
+        for tok in tokens[:6]:
+            tok_clean = tok.lower()
+            for pref in ("https://", "http://", "www."):
+                if tok_clean.startswith(pref):
+                    tok_clean = tok_clean[len(pref):]
+            sp = f"%{tok_clean}%"
+            per_token_clauses.append(
+                "("
+                "LOWER(name) LIKE ? OR LOWER(domain) LIKE ? OR LOWER(COALESCE(url, '')) LIKE ? OR LOWER(COALESCE(form_url, '')) LIKE ? "
+                "OR LOWER(COALESCE(submitted_url, '')) LIKE ? OR LOWER(COALESCE(profile_url, '')) LIKE ? "
+                "OR LOWER(COALESCE(category, '')) LIKE ? OR LOWER(COALESCE(high_level_category, '')) LIKE ? "
+                "OR LOWER(COALESCE(draft_pitch, '')) LIKE ? OR LOWER(COALESCE(profile_managed_by, '')) LIKE ? "
+                "OR LOWER(COALESCE(profile_status, '')) LIKE ? OR LOWER(COALESCE(listing_method, '')) LIKE ? "
+                "OR LOWER(COALESCE(primary_benefit, '')) LIKE ? OR LOWER(COALESCE(crm_next_action, '')) LIKE ? "
+                "OR LOWER(COALESCE(crm_notes, '')) LIKE ? OR LOWER(COALESCE(submission_mode, '')) LIKE ?"
+                ")"
+            )
+            per_token_params.extend([sp] * 16)
+
+        token_expr = " AND ".join(per_token_clauses)
+        if compact_q:
+            compact_sp = f"%{compact_q}%"
+            query_parts.append(
+                f"(({token_expr}) OR REPLACE(REPLACE(REPLACE(LOWER(name), ' ', ''), '-', ''), '.', '') LIKE ? OR REPLACE(REPLACE(REPLACE(LOWER(domain), ' ', ''), '-', ''), '.', '') LIKE ?)"
+            )
+            params.extend(per_token_params + [compact_sp, compact_sp])
+        else:
+            query_parts.append(f"({token_expr})")
+            params.extend(per_token_params)
 
     where_clause = " AND ".join(query_parts)
 
@@ -1379,7 +1409,7 @@ def get_platform_detail(platform_id: int):
 def add_platform_manual(req: AddManualPlatformRequest):
     conn = get_db()
     c = conn.cursor()
-    clean_domain = req.domain.replace("https://", "").replace("http://", "").split("/")[0].strip().lower()
+    clean_domain = req.domain.replace("https://", "").replace("http://", "").replace("www.", "").split("/")[0].strip().lower()
     utm_source = clean_domain.replace(".", "_")
     tracking_url = f"https://eupnea.co.uk/?utm_source={utm_source}&utm_medium=directory&utm_campaign=accelerator_2026"
 
@@ -1392,52 +1422,90 @@ def add_platform_manual(req: AddManualPlatformRequest):
         "high_level_category": req.high_level_category or "Direct Startup Engagement & Intake",
         "score": req.score
     }
-    score_eval = ghe.GeminiHydrogenEngine.score_platform(cand_payload, verify_network=True, use_llm=True)
-    if not score_eval.get("is_qualified") or score_eval.get("score", 0) <= 0:
+    score_eval = ghe.GeminiHydrogenEngine.score_platform(cand_payload, verify_network=False, use_llm=False)
+    is_synth, _ = ghe.GeminiHydrogenEngine.detect_synthetic_pattern(req.name.strip(), clean_domain)
+    if is_synth:
         conn.close()
         raise HTTPException(
             status_code=400,
-            detail=score_eval.get("score_reasons_summary") or "Failed Gemini 4 Hydrogen 4-Gate Pre-Qualification (dead website, synthetic domain, or unsuitable portal)."
+            detail="Synthetic or placeholder domain pattern is not allowed."
         )
 
     pitch = f"Eupnea is a premier management consulting firm and startup accelerator headquartered in London, supporting founders and enterprise leaders across the UK and internationally."
-    status_target = req.status or score_eval.get("status", "in_review")
+    status_target = (req.status or "submitted").strip() or "submitted"
+    profile_status_target = "Live" if status_target == "submitted" else ""
     hl_cat = req.high_level_category or "Direct Startup Engagement & Intake"
-    final_score = score_eval.get("score", req.score)
-    final_tier = score_eval.get("tier", "tier_2")
+    final_score = max(70, int(score_eval.get("score") or req.score or 90))
+    final_tier = score_eval.get("tier") if score_eval.get("tier") in ("tier_1", "tier_2") else "tier_1"
     healed_url = score_eval.get("healed_url") or f"https://{clean_domain}"
     healed_form = score_eval.get("healed_form_url") or req.submitted_url or healed_url
-    reasons = score_eval.get("score_reasons_summary") or "Verified by Gemini 4 Hydrogen Four-Gate Engine."
-    is_reg_hub = int(score_eval.get("is_registration_hub", 0))
+    reasons = score_eval.get("score_reasons_summary") or "Manually added Eupnea Accelerator listing."
+    is_reg_hub = int(score_eval.get("is_registration_hub", 1 if final_tier == "tier_1" else 0))
     criteria_json = json.dumps(score_eval.get("criteria_breakdown") or [])
     manual_benefit = pse.classify_platform_benefit({"name": req.name.strip(), "domain": clean_domain, "category": req.category, "high_level_category": hl_cat, "tier": final_tier, "is_registration_hub": is_reg_hub})["primary_benefit"]
-    manual_lm = req.listing_method if (req.listing_method in pse.LISTING_METHOD_VALUES) else pse.classify_listing_method({"name": req.name.strip(), "domain": clean_domain, "category": req.category, "high_level_category": hl_cat, "tier": final_tier, "is_registration_hub": is_reg_hub, "form_url": healed_form, "form_link_ok": score_eval.get("form_link_ok", 1)})
+    manual_lm = req.listing_method if (req.listing_method in pse.LISTING_METHOD_VALUES) else pse.classify_listing_method({"name": req.name.strip(), "domain": clean_domain, "category": req.category, "high_level_category": hl_cat, "tier": final_tier, "is_registration_hub": is_reg_hub, "form_url": healed_form, "form_link_ok": 1})
+
+    existing = c.execute(
+        "SELECT * FROM platforms WHERE LOWER(REPLACE(domain, 'www.', '')) = ? OR LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1",
+        (clean_domain, req.name.strip()),
+    ).fetchone()
+    if existing:
+        ex_dict = dict(existing)
+        ex_id = ex_dict["id"]
+        next_ps = (ex_dict.get("profile_status") or "").strip() or (profile_status_target or "Live")
+        next_purl = (ex_dict.get("profile_url") or "").strip() or (req.submitted_url or healed_url)
+        c.execute(
+            """
+            UPDATE platforms
+            SET status = ?, profile_status = ?, profile_url = ?, submitted_url = CASE WHEN COALESCE(submitted_url, '') = '' THEN ? ELSE submitted_url END,
+                is_core_target = 1, score = MAX(COALESCE(score, 0), ?), profile_last_checked = CURRENT_TIMESTAMP,
+                primary_benefit = CASE WHEN COALESCE(primary_benefit, '') = '' THEN ? ELSE primary_benefit END,
+                listing_method = CASE WHEN COALESCE(listing_method, '') = '' THEN ? ELSE listing_method END
+            WHERE id = ?
+            """,
+            (status_target, next_ps, next_purl, req.submitted_url or healed_url, final_score, manual_benefit, manual_lm, ex_id),
+        )
+        crm_persist.checkpoint_sqlite(conn)
+        updated_row = dict(c.execute("SELECT * FROM platforms WHERE id = ?", (ex_id,)).fetchone())
+        conn.close()
+        crm_persist.persist_platform_crm_record(updated_row, DB_PATH)
+        return {
+            "status": "success",
+            "id": ex_id,
+            "score": updated_row["score"],
+            "platform": updated_row,
+            "message": f"'{updated_row['name']}' matched existing entry and is now Active / Submitted ({next_ps}) & searchable across Directory & CRM.",
+        }
 
     try:
-        p_ok = int(score_eval.get("portal_link_ok", 1))
-        f_ok = int(score_eval.get("form_link_ok", 1))
-        p_code = int(score_eval.get("portal_http_status") or 200)
-        f_code = int(score_eval.get("form_http_status") or 200)
-        l_err = score_eval.get("link_error") or ""
+        p_ok = 1
+        f_ok = 1
+        p_code = 200
+        f_code = 200
+        l_err = ""
         c.execute("""
             INSERT INTO platforms (
                 name, category, url, domain, form_url, score, score_reasons, draft_pitch,
                 tracking_url, submitted_url, status, discovered_at, bot_verified, submission_mode, submitted_at,
                 category_type, tier, intake_type, is_core_target, high_level_category,
                 portal_link_ok, portal_http_status, form_link_ok, form_http_status, link_error, link_checked_at,
-                is_registration_hub, criteria_breakdown, primary_benefit, listing_method
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 1, 'manual', CURRENT_TIMESTAMP, 'submittable_directory', ?, 'direct_intake', 1, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?)
+                is_registration_hub, criteria_breakdown, primary_benefit, listing_method,
+                profile_status, profile_url, profile_last_checked
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 1, 'manual', CURRENT_TIMESTAMP, 'submittable_directory', ?, 'direct_intake', 1, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
         """, (
             req.name.strip(), req.category, healed_url, clean_domain, healed_form,
             final_score, reasons,
-            pitch, tracking_url, req.submitted_url or "",
+            pitch, tracking_url, req.submitted_url or healed_url,
             status_target, final_tier, hl_cat,
-            p_ok, p_code, f_ok, f_code, l_err, is_reg_hub, criteria_json, manual_benefit, manual_lm
+            p_ok, p_code, f_ok, f_code, l_err, is_reg_hub, criteria_json, manual_benefit, manual_lm,
+            profile_status_target, req.submitted_url or healed_url
         ))
         crm_persist.checkpoint_sqlite(conn)
         new_id = c.lastrowid
+        created_row = dict(c.execute("SELECT * FROM platforms WHERE id = ?", (new_id,)).fetchone())
         conn.close()
-        return {"status": "success", "id": new_id, "score": final_score, "tier": final_tier, "is_registration_hub": bool(is_reg_hub), "form_link_ok": f_ok, "portal_link_ok": p_ok, "message": f"Platform '{req.name}' verified by Gemini 4 Hydrogen ({final_score}/100) and saved."}
+        crm_persist.persist_platform_crm_record(created_row, DB_PATH)
+        return {"status": "success", "id": new_id, "score": final_score, "tier": final_tier, "is_registration_hub": bool(is_reg_hub), "form_link_ok": f_ok, "portal_link_ok": p_ok, "platform": created_row, "message": f"Platform '{req.name}' added & marked Submitted ({final_score}/100) and synced across Directory & CRM."}
     except sqlite3.IntegrityError:
         conn.close()
         raise HTTPException(

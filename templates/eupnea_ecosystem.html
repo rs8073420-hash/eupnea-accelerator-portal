@@ -553,9 +553,9 @@
       background-color: #F8FAFC !important;
     }
     html.light #site-header {
-      background-color: rgba(255, 255, 255, 0.95) !important;
+      background-color: rgba(255, 255, 255, 0.98) !important;
       border-bottom: 1px solid #E2E8F0 !important;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
     }
     html.light #workspace-sidebar {
       background-color: #FFFFFF !important;
@@ -1856,16 +1856,16 @@
     <div class="flex-1 flex flex-col min-w-0 bg-[#070B14] light:bg-[#F8FAFC] overflow-y-auto">
       
       <!-- Workspace Sub-Header -->
-      <div class="min-h-14 px-6 py-2 border-b border-eupnea-border flex flex-wrap items-center justify-between gap-3 bg-white/90 backdrop-blur-md relative z-30">
+      <div class="sticky top-16 z-30 min-h-14 px-6 py-2 border-b border-eupnea-border flex flex-wrap items-center justify-between gap-3 bg-white/95 backdrop-blur-md shadow-xs">
         <div class="flex items-center gap-3 shrink-0">
           <h2 id="room-header-title" class="font-syne font-bold text-base text-slate-900">Dashboard</h2>
           <span class="hidden lg:inline text-xs text-slate-500 font-mono">· Accelerator Distribution &amp; Intake</span>
         </div>
 
         <!-- Global Search Bar Across All Listed & Added Platforms -->
-        <div class="relative flex-1 max-w-md min-w-[220px]">
+        <div class="relative flex-1 max-w-lg min-w-[240px]">
           <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none"></i>
-          <input type="text" id="global-platform-search-input" oninput="handleGlobalPlatformSearch(this.value)" onfocus="if (this.value.trim()) handleGlobalPlatformSearch(this.value)" placeholder="Search all 1,100+ / listed platforms (name, domain, owner, URL)..." class="w-full pl-8 pr-8 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
+          <input type="text" id="global-platform-search-input" oninput="handleGlobalPlatformSearch(this.value)" onkeydown="if(event.key==='Enter' && this.value.trim()){ event.preventDefault(); jumpToDirectoryWithSearch(this.value.trim()); } else if(event.key==='Escape'){ closeGlobalSearchDropdown(); }" onfocus="if (this.value.trim()) handleGlobalPlatformSearch(this.value)" placeholder="Search all 1,100+ / listed platforms (name, domain, owner, URL)..." class="w-full pl-8 pr-8 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
           <button type="button" id="global-platform-search-clear" onclick="clearGlobalPlatformSearch()" class="hidden absolute right-2 top-1.5 px-1.5 py-0.5 rounded text-slate-400 hover:text-slate-700 text-xs font-bold cursor-pointer" title="Clear search">×</button>
           <div id="global-platform-search-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-96 overflow-y-auto z-50 divide-y divide-slate-100"></div>
         </div>
@@ -2295,7 +2295,7 @@
                 
                 <div class="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-mono">
                   <span class="text-slate-400">Target Count:</span>
-                  <select id="presence-target-count" class="bg-transparent text-white font-bold focus:outline-none">
+                  <select id="presence-target-count" class="bg-transparent text-white font-bold focus:outline-none pr-6 pl-1.5 py-0.5 rounded cursor-pointer">
                     <option value="25" class="bg-slate-900">25</option>
                     <option value="50" class="bg-slate-900">50</option>
                     <option value="100" class="bg-slate-900">100</option>
@@ -2310,7 +2310,7 @@
             </div>
 
             <div class="flex items-center gap-3">
-              <button onclick="openAddManualPlatformModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-2">
+              <button onclick="openAddManualPlatformModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 border border-slate-900 flex items-center gap-2 shadow-xs cursor-pointer">
                 <i data-lucide="plus" class="w-4 h-4 text-eupnea-teal"></i>
                 <span>Add Platform Manually</span>
               </button>
@@ -2343,20 +2343,20 @@
         </div>
 
         <!-- Filter Bar: Score Range Slider + Text Search + Category Dropdown -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-card rounded-2xl p-4">
-          <div class="flex items-center gap-4 flex-1">
+        <div class="flex flex-col gap-3 glass-card rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <!-- Search input (wide so typed text is always clearly readable) -->
+            <div class="relative flex-1 min-w-[260px] max-w-lg">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none"></i>
+              <input type="text" id="presence-filter-search" oninput="handlePresenceSearch(this.value)" placeholder="Search all added platforms (name, domain, owner, URL)..." class="w-full pl-8 pr-8 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-600">
+              <button type="button" id="presence-search-clear" onclick="document.getElementById('presence-filter-search').value=''; handlePresenceSearch('', true);" class="hidden absolute right-2 top-1.5 px-1 text-slate-400 hover:text-slate-700 text-sm font-bold cursor-pointer" title="Clear search">×</button>
+            </div>
+
             <!-- Score Slider -->
-            <div class="flex items-center gap-3 min-w-[240px]">
+            <div class="flex items-center gap-3 shrink-0">
               <span class="text-xs font-mono text-slate-600">Min Score:</span>
               <input type="range" id="presence-score-slider" min="0" max="100" value="50" oninput="updateScoreFilter(this.value)" class="w-32 accent-eupnea-blue">
               <span id="presence-score-val" class="font-mono text-xs font-bold text-eupnea-blue">50+</span>
-            </div>
-
-            <!-- Search input -->
-            <div class="relative flex-1 max-w-sm">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
-              <input type="text" id="presence-filter-search" oninput="handlePresenceSearch(this.value)" placeholder="Search all added platforms (name, domain, owner, URL)..." class="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-600">
-              <button type="button" id="presence-search-clear" onclick="document.getElementById('presence-filter-search').value=''; handlePresenceSearch('');" class="hidden absolute right-2 top-1 text-slate-400 hover:text-slate-700 text-sm font-bold cursor-pointer" title="Clear search">×</button>
             </div>
           </div>
 
@@ -2487,9 +2487,9 @@
             </div>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <div class="overflow-x-auto max-h-[68vh] overflow-y-auto rounded-xl border border-slate-200">
             <table class="w-full text-left text-xs border-collapse">
-              <thead class="font-mono uppercase text-[10px] text-slate-600 bg-slate-50 border-b border-slate-200">
+              <thead class="sticky top-0 z-10 font-mono uppercase text-[10px] text-slate-600 bg-slate-50 border-b border-slate-200">
                 <tr>
                   <th class="py-2.5 px-2 w-8"><input type="checkbox" id="select-all-presence" onclick="toggleSelectAllRows('presence', this.checked)" class="rounded border-slate-300 accent-slate-900 cursor-pointer" title="Select all rows"></th>
                   <th class="py-2.5 px-3">Platform &amp; Domain</th>
@@ -2543,7 +2543,7 @@
             <div class="relative min-w-[230px]">
               <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2 pointer-events-none"></i>
               <input type="text" id="review-search-input" oninput="handleReviewSearch(this.value)" placeholder="Search listed/added platforms..." class="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 font-sans focus:outline-none focus:border-blue-600">
-              <button type="button" id="review-search-clear" onclick="document.getElementById('review-search-input').value=''; handleReviewSearch('');" class="hidden absolute right-2 top-1 text-slate-400 hover:text-slate-700 text-sm font-bold cursor-pointer" title="Clear search">×</button>
+              <button type="button" id="review-search-clear" onclick="document.getElementById('review-search-input').value=''; handleReviewSearch('', true);" class="hidden absolute right-2 top-1 text-slate-400 hover:text-slate-700 text-sm font-bold cursor-pointer" title="Clear search">×</button>
             </div>
             <button onclick="toggleReviewTopHubs()" id="review-top-hubs-btn" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-semibold cursor-pointer hover:bg-emerald-100">
               Hubs
@@ -2670,9 +2670,9 @@
             </div>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <div class="overflow-x-auto max-h-[68vh] overflow-y-auto rounded-xl border border-slate-200">
             <table class="w-full text-left text-xs border-collapse">
-              <thead class="font-mono uppercase text-[10px] text-slate-600 bg-slate-50 border-b border-slate-200">
+              <thead class="sticky top-0 z-10 font-mono uppercase text-[10px] text-slate-600 bg-slate-50 border-b border-slate-200">
                 <tr>
                   <th class="py-2.5 px-2 w-8"><input type="checkbox" id="select-all-review" onclick="toggleSelectAllRows('review', this.checked)" class="rounded border-slate-300 accent-slate-900 cursor-pointer" title="Select all rows"></th>
                   <th class="py-2.5 px-3">Platform &amp; Domain</th>
@@ -3011,17 +3011,17 @@
       <!-- ==================================================================== -->
       <div id="room-profiles" class="hidden p-6 space-y-6 fade-in">
         <div class="glass-card rounded-2xl p-6 border border-slate-200 bg-white shadow-xs">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex flex-col gap-3">
             <div>
               <div class="flex items-center gap-2 mb-1 flex-wrap">
                 <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase bg-emerald-50 text-emerald-800 border border-emerald-200">CRM Listing Tracker</span>
                 <h3 class="font-syne font-bold text-lg text-slate-900">Created Profiles &amp; Active Listings CRM</h3>
               </div>
-              <p class="text-xs text-slate-600 max-w-3xl leading-relaxed">
+              <p class="text-xs text-slate-600 max-w-4xl leading-relaxed">
                 Dedicated workspace for Eupnea's active Accelerator listings (~90 platforms scored &amp; selected across hubs and strategic channels). Every profile is tracked either for strong <strong>Registration Pipeline Hub</strong> inflow or verified <strong>Founder Prospecting Tool</strong>, <strong>Marketing &amp; Brand Reach</strong>, or <strong>Direct 1-to-1 Engagement</strong> value.
               </p>
             </div>
-            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <div class="flex items-center gap-2 flex-wrap">
               <span id="crm-persistence-badge" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[10px] font-mono font-semibold text-emerald-800">Sync Active</span>
               <button onclick="exportCrmBackupJson()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-mono font-semibold text-slate-700 cursor-pointer" title="Download backup JSON of all CRM profiles and owners">
                 Export CRM Backup
@@ -3069,8 +3069,8 @@
           <div class="flex items-center gap-2.5 flex-wrap flex-1">
             <div class="relative flex-1 min-w-[240px] max-w-sm">
               <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none"></i>
-              <input type="text" id="profiles-crm-search" oninput="handleProfilesCrmFilter()" placeholder="Search all 80+ listed platforms (name, domain, owner, note)..." class="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 font-sans focus:outline-none focus:border-blue-600">
-              <button type="button" id="profiles-crm-search-clear" onclick="document.getElementById('profiles-crm-search').value=''; handleProfilesCrmFilter();" class="hidden absolute right-2 top-1 text-slate-400 hover:text-slate-700 text-sm font-bold cursor-pointer" title="Clear search">×</button>
+              <input type="text" id="profiles-crm-search" oninput="handleProfilesCrmFilter()" placeholder="Search Created Profiles &amp; all 1,100+ platforms (name, domain, owner, note)..." class="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 font-sans focus:outline-none focus:border-blue-600">
+              <button type="button" id="profiles-crm-search-clear" onclick="document.getElementById('profiles-crm-search').value=''; handleProfilesCrmFilter(true);" class="hidden absolute right-2 top-1 text-slate-400 hover:text-slate-700 text-sm font-bold cursor-pointer" title="Clear search">×</button>
             </div>
             <select id="profiles-crm-status-filter" onchange="handleProfilesCrmFilter()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-800">
               <option value="all">All Profile Stages</option>
@@ -3119,9 +3119,9 @@
             <span class="font-syne font-bold text-sm text-slate-900">Managed Accelerator Listings &amp; Inbound Activity</span>
             <span id="profiles-crm-count-label" class="font-mono text-xs text-slate-500">0 profiles</span>
           </div>
-          <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <div class="overflow-x-auto max-h-[68vh] overflow-y-auto rounded-xl border border-slate-200">
             <table class="w-full text-left text-xs border-collapse">
-              <thead class="font-mono uppercase text-[10px] text-slate-600 bg-slate-50 border-b border-slate-200">
+              <thead class="sticky top-0 z-10 font-mono uppercase text-[10px] text-slate-600 bg-slate-50 border-b border-slate-200">
                 <tr>
                   <th class="py-2.5 px-3">Platform &amp; Profile Link</th>
                   <th class="py-2.5 px-3">Profile Stage</th>
@@ -4969,13 +4969,14 @@
       lucide.createIcons();
       initTheme();
       checkUtmAttribution();
-      try {
-        await reconcileClientCrmLedger();
-      } catch (e) {
-        console.warn('CRM reconcile startup notice:', e);
-      }
       checkUrlRouting();
-      loadDashboardStats();
+      reconcileClientCrmLedger()
+        .then(async () => {
+          await _refreshCrmRoomsAfterSave();
+        })
+        .catch(e => {
+          console.warn('CRM reconcile startup notice:', e);
+        });
     });
 
     // Theme Management (Defaults permanently to elegant, clean Light Palette)
@@ -5535,9 +5536,18 @@
     }
 
     // 2. Presence Platforms Table
+    let _presenceReqSeq = 0;
+    let _presenceAbortCtrl = null;
     async function loadPresencePlatforms() {
+      const seq = ++_presenceReqSeq;
+      if (_presenceAbortCtrl) {
+        try { _presenceAbortCtrl.abort(); } catch (_) {}
+      }
+      _presenceAbortCtrl = new AbortController();
+      const signal = _presenceAbortCtrl.signal;
       try {
         await ensureCrmTeamOwners();
+        if (seq !== _presenceReqSeq) return;
         const queryParams = new URLSearchParams({
           page: presenceState.page,
           limit: presenceState.limit,
@@ -5561,8 +5571,9 @@
           queryParams.append('listing_method', presenceState.listingMethod);
         }
 
-        const res = await fetch(`/api/platforms?${queryParams.toString()}`, { cache: 'no-store' });
+        const res = await fetch(`/api/platforms?${queryParams.toString()}`, { cache: 'no-store', signal });
         const data = await res.json();
+        if (seq !== _presenceReqSeq) return;
         
         presenceState.total = data.total;
         presenceState.pages = data.pages;
@@ -5572,7 +5583,10 @@
           renderTabQualityBar('presence-tab-quality-bar', data.tab_metrics, data);
         }
 
-        document.getElementById('presence-count-label').innerText = `Showing ${data.platforms.length} of ${data.total} platforms`;
+        const countPrefix = presenceState.search
+          ? `Relevance-ranked for "${presenceState.search}": Showing ${data.platforms.length} of ${data.total} platforms (exact name/domain matches first)`
+          : `Showing ${data.platforms.length} of ${data.total} platforms`;
+        document.getElementById('presence-count-label').innerText = countPrefix;
         document.getElementById('presence-pagination-info').innerText = `Page ${data.page} of ${data.pages || 1}`;
         document.getElementById('presence-prev-btn').disabled = data.page <= 1;
         document.getElementById('presence-next-btn').disabled = data.page >= data.pages;
@@ -5691,6 +5705,7 @@
         }
         lucide.createIcons();
       } catch (err) {
+        if (err && err.name === 'AbortError') return;
         console.error('Failed to load platforms:', err);
       }
     }
@@ -5717,12 +5732,18 @@
       loadPresencePlatforms();
     }
 
-    function handlePresenceSearch(val) {
-      presenceState.search = val.trim();
+    let _presenceSearchTimer = null;
+    function handlePresenceSearch(val, immediate = false) {
+      presenceState.search = (val || '').trim();
       presenceState.page = 1;
       const clr = document.getElementById('presence-search-clear');
       if (clr) clr.classList.toggle('hidden', !presenceState.search);
-      loadPresencePlatforms();
+      clearTimeout(_presenceSearchTimer);
+      if (immediate || !presenceState.search) {
+        loadPresencePlatforms();
+      } else {
+        _presenceSearchTimer = setTimeout(() => loadPresencePlatforms(), 180);
+      }
     }
 
     function handlePresenceCategory(val) {
@@ -5770,9 +5791,18 @@
     }
 
     // 3. Review Queue
+    let _reviewReqSeq = 0;
+    let _reviewAbortCtrl = null;
     async function loadReviewQueue() {
+      const seq = ++_reviewReqSeq;
+      if (_reviewAbortCtrl) {
+        try { _reviewAbortCtrl.abort(); } catch (_) {}
+      }
+      _reviewAbortCtrl = new AbortController();
+      const signal = _reviewAbortCtrl.signal;
       try {
         await ensureCrmTeamOwners();
+        if (seq !== _reviewReqSeq) return;
         const isProfilesTab = reviewState.tab === 'profiles';
         const queryParams = new URLSearchParams({
           page: reviewState.page,
@@ -5803,8 +5833,9 @@
           queryParams.append('listing_method', reviewState.listingMethod);
         }
 
-        const res = await fetch(`/api/platforms?${queryParams.toString()}`, { cache: 'no-store' });
+        const res = await fetch(`/api/platforms?${queryParams.toString()}`, { cache: 'no-store', signal });
         const data = await res.json();
+        if (seq !== _reviewReqSeq) return;
 
         if (data.tab_metrics) {
           renderTabQualityBar('review-tab-quality-bar', data.tab_metrics, data);
@@ -5950,6 +5981,7 @@
         }
         lucide.createIcons();
       } catch (err) {
+        if (err && err.name === 'AbortError') return;
         console.error('Failed to load review queue:', err);
       }
     }
@@ -6042,28 +6074,41 @@
       loadReviewQueue();
     }
 
-    function handleReviewSearch(val) {
+    let _reviewSearchTimer = null;
+    function handleReviewSearch(val, immediate = false) {
       reviewState.search = (val || '').trim();
       reviewState.page = 1;
       const clr = document.getElementById('review-search-clear');
       if (clr) clr.classList.toggle('hidden', !reviewState.search);
-      loadReviewQueue();
+      clearTimeout(_reviewSearchTimer);
+      if (immediate || !reviewState.search) {
+        loadReviewQueue();
+      } else {
+        _reviewSearchTimer = setTimeout(() => loadReviewQueue(), 180);
+      }
     }
 
     let _globalSearchTimer = null;
+    let _globalSearchSeq = 0;
+    let _globalAbortCtrl = null;
     function handleGlobalPlatformSearch(val) {
       const q = (val || '').trim();
       const clr = document.getElementById('global-platform-search-clear');
       const dd = document.getElementById('global-platform-search-dropdown');
       if (clr) clr.classList.toggle('hidden', !q);
       if (!dd) return;
+      clearTimeout(_globalSearchTimer);
       if (!q) {
+        if (_globalAbortCtrl) { try { _globalAbortCtrl.abort(); } catch (_) {} }
         dd.classList.add('hidden');
         dd.innerHTML = '';
         return;
       }
-      clearTimeout(_globalSearchTimer);
+      const seq = ++_globalSearchSeq;
       _globalSearchTimer = setTimeout(async () => {
+        if (seq !== _globalSearchSeq) return;
+        if (_globalAbortCtrl) { try { _globalAbortCtrl.abort(); } catch (_) {} }
+        _globalAbortCtrl = new AbortController();
         try {
           dd.classList.remove('hidden');
           dd.innerHTML = `<div class="p-3 text-xs font-mono text-slate-500">Searching all platforms...</div>`;
@@ -6074,41 +6119,44 @@
             page: '1',
             _ts: String(Date.now())
           });
-          const res = await fetch(`/api/platforms?${qs.toString()}`, { cache: 'no-store' });
+          const res = await fetch(`/api/platforms?${qs.toString()}`, { cache: 'no-store', signal: _globalAbortCtrl.signal });
           const d = await res.json();
+          if (seq !== _globalSearchSeq) return;
           const list = d.platforms || [];
           if (!list.length) {
             dd.innerHTML = `<div class="p-4 text-xs text-slate-500 font-mono">No platforms found matching "${escapeHtml(q)}".</div>`;
             return;
           }
           dd.innerHTML = `
-            <div class="px-3 py-1.5 bg-slate-50 text-[10px] font-mono font-bold text-slate-600 flex items-center justify-between">
-              <span>${d.total} match${d.total === 1 ? '' : 'es'} across all added platforms</span>
-              <button type="button" onclick="jumpToDirectoryWithSearch('${escapeHtml(q).replace(/'/g, "\\'")}')" class="text-blue-700 hover:underline cursor-pointer">Filter Directory Index →</button>
+            <div class="sticky top-0 px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[10px] font-mono font-bold text-slate-600 flex items-center justify-between gap-2 z-10">
+              <span>${d.total} match${d.total === 1 ? '' : 'es'} · top name matches first</span>
+              <button type="button" onclick="jumpToDirectoryWithSearch(${JSON.stringify(q).replace(/"/g, '&quot;')})" class="text-blue-700 hover:underline cursor-pointer shrink-0">Filter Directory Index →</button>
             </div>
           ` + list.map(p => {
             const ps = p.profile_status || '';
             const psBadge = ps
-              ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px] font-mono font-semibold">${escapeHtml(ps)}</span>`
-              : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[9px] font-mono">${escapeHtml(p.status || 'in_review')}</span>`;
+              ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px] font-mono font-semibold">${escapeHtml(ps)}</span>`
+              : `<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[9px] font-mono">${escapeHtml(p.status || 'in_review')}</span>`;
             const own = (p.profile_managed_by || '').trim();
             return `
-              <div class="px-3 py-2.5 hover:bg-blue-50/50 flex items-center justify-between gap-2 text-xs">
+              <div class="px-3 py-2.5 hover:bg-blue-50/50 flex items-center justify-between gap-3 text-xs">
                 <div class="min-w-0 flex-1 cursor-pointer" onclick="closeGlobalSearchDropdown(); openPlatformDetail(${p.id});">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="font-semibold text-slate-900 truncate">${escapeHtml(p.name)}</span>
+                    <span class="font-semibold text-slate-900 truncate max-w-[230px]">${escapeHtml(p.name)}</span>
                     ${psBadge}
-                    ${own ? `<span class="text-[10px] font-mono text-indigo-700">· ${escapeHtml(own)}</span>` : ''}
+                    ${own ? `<span class="text-[10px] font-mono text-indigo-700 shrink-0">· ${escapeHtml(own)}</span>` : ''}
                   </div>
-                  <div class="text-[10px] font-mono text-slate-500 truncate mt-0.5">${escapeHtml(p.domain)} · ${escapeHtml(p.listing_method || '')} · Score ${p.score}</div>
+                  <div class="text-[10px] font-mono text-slate-500 truncate mt-0.5">${escapeHtml(p.domain)}${p.listing_method ? ' · ' + escapeHtml(p.listing_method) : ''}</div>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="closeGlobalSearchDropdown(); openPlatformDetail(${p.id});" class="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold cursor-pointer">Open</button>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-mono font-bold text-[10px] whitespace-nowrap">Score ${p.score}</span>
+                  <button type="button" onclick="closeGlobalSearchDropdown(); openPlatformDetail(${p.id});" class="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold cursor-pointer whitespace-nowrap">Open</button>
                 </div>
               </div>
             `;
           }).join('');
         } catch (err) {
+          if (err && err.name === 'AbortError') return;
           dd.innerHTML = `<div class="p-3 text-xs text-rose-600">Search error.</div>`;
         }
       }, 180);
@@ -6128,11 +6176,17 @@
     }
 
     function jumpToDirectoryWithSearch(q) {
+      const cleanQ = (q || '').trim();
       closeGlobalSearchDropdown();
-      switchRoom('presence');
+      presenceState.search = cleanQ;
+      presenceState.page = 1;
       const inp = document.getElementById('presence-filter-search');
-      if (inp) inp.value = q;
-      handlePresenceSearch(q);
+      if (inp) inp.value = cleanQ;
+      const clr = document.getElementById('presence-search-clear');
+      if (clr) clr.classList.toggle('hidden', !cleanQ);
+      switchRoom('presence');
+      const tbl = document.getElementById('presence-table-tbody');
+      if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     document.addEventListener('click', (e) => {
@@ -9134,7 +9188,10 @@
       }
     }
 
-    function handleProfilesCrmFilter() {
+    let _profilesSearchTimer = null;
+    let _profilesReqSeq = 0;
+    let _profilesAbortCtrl = null;
+    function handleProfilesCrmFilter(immediate = false) {
       profilesCrmState.search = (document.getElementById('profiles-crm-search')?.value || '').trim();
       const clr = document.getElementById('profiles-crm-search-clear');
       if (clr) clr.classList.toggle('hidden', !profilesCrmState.search);
@@ -9143,7 +9200,12 @@
       profilesCrmState.primaryBenefit = document.getElementById('profiles-crm-benefit-filter')?.value || 'all';
       profilesCrmState.listingMethod = document.getElementById('profiles-crm-listing-filter')?.value || 'all';
       profilesCrmState.sortBy = document.getElementById('profiles-crm-sort')?.value || 'new_reg_first';
-      loadProfilesCrmRoom();
+      clearTimeout(_profilesSearchTimer);
+      if (immediate || !profilesCrmState.search) {
+        loadProfilesCrmRoom();
+      } else {
+        _profilesSearchTimer = setTimeout(() => loadProfilesCrmRoom(), 180);
+      }
     }
 
     function toggleProfilesNewRegFilter() {
@@ -9168,11 +9230,34 @@
       loadProfilesCrmRoom();
     }
 
+    function _hasDirectNameOrDomainMatch(p, q) {
+      if (!q) return true;
+      const ql = q.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').trim();
+      const compactQ = ql.replace(/[\s\-.]/g, '');
+      const nameL = (p.name || '').toLowerCase();
+      const domL = (p.domain || '').toLowerCase().replace(/^www\./, '');
+      const compactN = nameL.replace(/[\s\-.]/g, '');
+      const compactD = domL.replace(/[\s\-.]/g, '');
+      if (nameL.includes(ql) || domL.includes(ql) || (compactQ && (compactN.includes(compactQ) || compactD.includes(compactQ)))) {
+        return true;
+      }
+      const toks = ql.split(/[\s/]+/).filter(Boolean);
+      return toks.length > 0 && toks.every(t => nameL.includes(t) || domL.includes(t));
+    }
+
     async function loadProfilesCrmRoom() {
       const tbody = document.getElementById('profiles-crm-tbody');
       if (!tbody) return;
+      const seq = ++_profilesReqSeq;
+      if (_profilesAbortCtrl) {
+        try { _profilesAbortCtrl.abort(); } catch (_) {}
+      }
+      _profilesAbortCtrl = new AbortController();
+      const signal = _profilesAbortCtrl.signal;
       try {
         await ensureCrmTeamOwners();
+        if (seq !== _profilesReqSeq) return;
+        const qStr = (profilesCrmState.search || '').trim();
         const params = new URLSearchParams({
           has_profile_only: 'true',
           profile_status: profilesCrmState.profileStatus || 'all',
@@ -9182,61 +9267,53 @@
           new_registration_only: profilesCrmState.newRegOnly ? 'true' : 'false',
           action_needed_only: profilesCrmState.actionOnly ? 'true' : 'false',
           sort_by: profilesCrmState.sortBy || 'new_reg_first',
-          search: profilesCrmState.search || '',
+          search: qStr,
           limit: 500,
           page: 1,
           _ts: Date.now()
         });
-        const res = await fetch(`/api/platforms?${params.toString()}`, { cache: 'no-store' });
-        const data = await res.json();
+
+        const crmFetch = fetch(`/api/platforms?${params.toString()}`, { cache: 'no-store', signal }).then(r => r.json());
+        const extraFetch = qStr
+          ? fetch(`/api/platforms?search=${encodeURIComponent(qStr)}&global_search=true&limit=60&_ts=${Date.now()}`, { cache: 'no-store', signal }).then(r => r.json())
+          : Promise.resolve(null);
+
+        const [data, extraData] = await Promise.all([crmFetch, extraFetch]);
+        if (seq !== _profilesReqSeq) return;
         if (data.profile_crm_summary) updateCrmBadgesFromSummary(data.profile_crm_summary);
 
         const list = data.platforms || [];
         profilesCrmState.items = list;
         const cntEl = document.getElementById('profiles-crm-count-label');
-        if (cntEl) cntEl.innerText = `${list.length} created profile${list.length === 1 ? '' : 's'} (excluded from AI search)`;
 
         const renderExtraDirectoryRows = (extras, bannerText) => `
-            <tr class="bg-amber-50/70"><td colspan="7" class="py-2 px-3 text-[11px] font-mono font-bold text-amber-900">${bannerText}</td></tr>
+            <tr class="bg-amber-50/80"><td colspan="7" class="py-2 px-3 text-[11px] font-mono font-bold text-amber-900">${bannerText}</td></tr>
           ` + extras.map(p => `
-            <tr class="hover:bg-slate-50">
-              <td class="py-2.5 px-3" colspan="2">
-                <button onclick="openPlatformDetail(${p.id})" class="font-bold text-xs text-slate-900 hover:text-blue-700 cursor-pointer">${escapeHtml(p.name)}</button>
-                <div class="text-[10px] font-mono text-slate-500">${escapeHtml(p.domain)} · Status: ${escapeHtml(p.status)} · Score ${p.score}</div>
+            <tr class="hover:bg-slate-50 align-top">
+              <td class="py-3 px-3">
+                <button onclick="openPlatformDetail(${p.id})" class="font-syne font-bold text-xs text-slate-900 hover:text-blue-700 text-left cursor-pointer">${escapeHtml(p.name)}</button>
+                <div class="text-[11px] font-mono text-slate-500 mt-0.5">${escapeHtml(p.domain)} · Score ${p.score}</div>
+                <div class="mt-1 text-[10px] font-mono text-indigo-800">${escapeHtml(p.listing_method || 'Direct programme submission')}</div>
               </td>
-              <td class="py-2.5 px-3 font-mono text-[11px] text-slate-700" colspan="2">${escapeHtml(p.listing_method || 'Direct programme submission')}</td>
-              <td class="py-2.5 px-3" colspan="2">
-                <button onclick="savePlatformCrmQuick(${p.id}, { profile_status: 'Live' }, 'profiles')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">+ Add to Created Profiles (Live)</button>
+              <td class="py-3 px-3">
+                <span class="inline-block px-2 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 font-mono text-[10px] font-semibold">Directory (${escapeHtml(p.status || 'in_review')})</span>
               </td>
-              <td class="py-2.5 px-3 text-right">
-                <button onclick="openPlatformDetail(${p.id})" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-semibold cursor-pointer">Detail</button>
+              <td class="py-3 px-3 font-mono text-xs text-slate-500">${escapeHtml(p.profile_managed_by || 'Unassigned')}</td>
+              <td class="py-3 px-3 font-mono text-xs text-slate-500">${p.profile_last_checked ? escapeHtml(formatDateDDMMMYYYY(p.profile_last_checked)) : 'Not set'}</td>
+              <td class="py-3 px-3">
+                <button onclick="savePlatformCrmQuick(${p.id}, { profile_status: 'Live' }, 'profiles')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap">+ Add to Created Profiles (Live)</button>
+              </td>
+              <td class="py-3 px-3 text-[11px] text-slate-600 max-w-xs">
+                <div class="font-mono text-[10px] text-slate-700">${escapeHtml(p.primary_benefit || 'Registration Pipeline Hub')}</div>
+                ${p.crm_notes ? `<div class="line-clamp-2 mt-0.5">${escapeHtml(p.crm_notes)}</div>` : ''}
+              </td>
+              <td class="py-3 px-3 text-right whitespace-nowrap">
+                <button onclick="openPlatformDetail(${p.id})" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold cursor-pointer">Detail</button>
               </td>
             </tr>
           `).join('');
 
-        if (list.length === 0) {
-          if (!profilesCrmState.search) {
-            tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-mono text-xs">No platforms with created profiles match the active filters yet. Set any platform's Profile dropdown to Created, Pending Approval, Live, or Receiving Registrations.</td></tr>`;
-            return;
-          }
-          // When searching by keyword in Created Profiles CRM, also search ALL added / directory platforms!
-          const fallbackRes = await fetch(`/api/platforms?search=${encodeURIComponent(profilesCrmState.search)}&global_search=true&limit=100&_ts=${Date.now()}`, { cache: 'no-store' });
-          const fallbackData = await fallbackRes.json();
-          const extras = fallbackData.platforms || [];
-          if (extras.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-mono text-xs">No platforms found matching "${escapeHtml(profilesCrmState.search)}" across Created Profiles or full directory.</td></tr>`;
-            return;
-          }
-          if (cntEl) cntEl.innerText = `0 in Created Profiles · ${extras.length} matching in Directory / Other Stages`;
-          tbody.innerHTML = renderExtraDirectoryRows(
-            extras,
-            `No Created Profiles matched "${escapeHtml(profilesCrmState.search)}", but ${extras.length} added/directory platform(s) matched — assign a Profile Stage to track them here:`
-          );
-          lucide.createIcons();
-          return;
-        }
-
-        let rowsHtml = list.map(p => {
+        const renderCrmRowHtml = (p) => {
           const ps = p.profile_status || '';
           const owner = (p.profile_managed_by || '').trim();
           const purl = (p.profile_url || '').trim();
@@ -9324,23 +9401,76 @@
               </td>
             </tr>
           `;
-        }).join('');
-        if (profilesCrmState.search) {
-          const seenIds = new Set(list.map(x => x.id));
-          const extraRes = await fetch(`/api/platforms?search=${encodeURIComponent(profilesCrmState.search)}&global_search=true&limit=100&_ts=${Date.now()}`, { cache: 'no-store' });
-          const extraData = await extraRes.json();
-          const extras = (extraData.platforms || []).filter(p => !seenIds.has(p.id));
-          if (extras.length > 0) {
-            if (cntEl) cntEl.innerText = `${list.length} created profile${list.length === 1 ? '' : 's'} · +${extras.length} outside Created Profiles`;
-            rowsHtml += renderExtraDirectoryRows(
-              extras,
-              `Additional Matching Platforms Outside Created Profiles (${extras.length}) — click to track here:`
-            );
+        };
+
+        const seenIds = new Set(list.map(x => x.id));
+        const allExtras = (extraData && Array.isArray(extraData.platforms)) ? extraData.platforms.filter(p => !seenIds.has(p.id)) : [];
+        const extrasTotalOutside = extraData && typeof extraData.total === 'number' ? Math.max(allExtras.length, extraData.total - list.length) : allExtras.length;
+        const extrasShown = allExtras.slice(0, 50);
+
+        if (list.length === 0) {
+          if (!qStr) {
+            if (cntEl) cntEl.innerText = `0 created profiles (excluded from AI search)`;
+            tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-mono text-xs">No platforms with created profiles match the active filters yet. Set any platform's Profile dropdown to Created, Pending Approval, Live, or Receiving Registrations.</td></tr>`;
+            return;
           }
+          if (extrasShown.length === 0) {
+            if (cntEl) cntEl.innerText = `0 matches for "${qStr}"`;
+            tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-mono text-xs">No platforms found matching "${escapeHtml(qStr)}" across Created Profiles or full directory.</td></tr>`;
+            return;
+          }
+          if (cntEl) cntEl.innerText = `0 in Created Profiles · ${extrasTotalOutside} matching in Directory / Other Stages`;
+          tbody.innerHTML = renderExtraDirectoryRows(
+            extrasShown,
+            `No Created Profiles matched "${escapeHtml(qStr)}", showing top ${extrasShown.length} of ${extrasTotalOutside} matching directory platform(s) — assign a Profile Stage to track them here:`
+          );
+          lucide.createIcons();
+          return;
+        }
+
+        if (!qStr) {
+          if (cntEl) cntEl.innerText = `${list.length} created profile${list.length === 1 ? '' : 's'} (excluded from AI search)`;
+          tbody.innerHTML = list.map(renderCrmRowHtml).join('');
+          lucide.createIcons();
+          return;
+        }
+
+        // Prioritize direct Name/Domain matches at the VERY TOP even if outside Created Profiles
+        const directCrm = list.filter(p => _hasDirectNameOrDomainMatch(p, qStr));
+        const indirectCrm = list.filter(p => !_hasDirectNameOrDomainMatch(p, qStr));
+        const directExtras = extrasShown.filter(p => _hasDirectNameOrDomainMatch(p, qStr));
+        const indirectExtras = extrasShown.filter(p => !_hasDirectNameOrDomainMatch(p, qStr));
+
+        let rowsHtml = '';
+        if (directCrm.length > 0) rowsHtml += directCrm.map(renderCrmRowHtml).join('');
+        if (directExtras.length > 0) {
+          rowsHtml += renderExtraDirectoryRows(
+            directExtras,
+            `Direct Name/Domain Matches Outside Created Profiles (${directExtras.length}) — click to add to Created Profiles:`
+          );
+        }
+        if (indirectCrm.length > 0) {
+          if (directExtras.length > 0) {
+            rowsHtml += `<tr class="bg-slate-50"><td colspan="7" class="py-1.5 px-3 text-[10px] font-mono font-bold text-slate-600">Created Profiles Matching Notes / Benefits / Attributes (${indirectCrm.length})</td></tr>`;
+          }
+          rowsHtml += indirectCrm.map(renderCrmRowHtml).join('');
+        }
+        if (indirectExtras.length > 0) {
+          rowsHtml += renderExtraDirectoryRows(
+            indirectExtras,
+            `Other Directory Matches (${indirectExtras.length}${extrasTotalOutside > extrasShown.length ? ` of ${extrasTotalOutside}` : ''}) — click to track here:`
+          );
+        }
+
+        if (cntEl) {
+          cntEl.innerText = allExtras.length > 0
+            ? `${list.length} created profile${list.length === 1 ? '' : 's'} · +${extrasTotalOutside} outside Created Profiles`
+            : `${list.length} created profile${list.length === 1 ? '' : 's'} (excluded from AI search)`;
         }
         tbody.innerHTML = rowsHtml;
         lucide.createIcons();
       } catch (err) {
+        if (err && err.name === 'AbortError') return;
         console.error('Failed to load Created Profiles CRM:', err);
         tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-rose-600 text-xs">Failed to load Created Profiles CRM.</td></tr>`;
       }

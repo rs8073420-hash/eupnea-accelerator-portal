@@ -1046,26 +1046,36 @@ def get_platforms(
         query_parts = ["1=1"]
         params = []
 
+    rel_sql = ""
+    rel_params: List[Any] = []
     if search:
         raw_q = search.strip()
+        raw_l = raw_q.lower()
         # Normalize pasted URLs (e.g. https://www.seedrs.com/foo -> seedrs.com)
-        cleaned_url_q = raw_q.lower()
+        cleaned_url_q = raw_l
         for pref in ("https://", "http://", "www."):
             if cleaned_url_q.startswith(pref):
                 cleaned_url_q = cleaned_url_q[len(pref):]
+        cleaned_url_q = cleaned_url_q.rstrip("/")
+        host_q = cleaned_url_q.split("/")[0].strip() if cleaned_url_q else raw_l
+
         tokens = [t.strip() for t in raw_q.replace("/", " ").split() if t.strip()]
         if not tokens:
             tokens = [raw_q]
 
-        # Match ALL tokens across any searchable text column OR match compact space/hyphen/dot-stripped name/domain
         compact_q = cleaned_url_q.replace(" ", "").replace("-", "").replace(".", "")
+        compact_host_q = host_q.replace(" ", "").replace("-", "").replace(".", "")
         per_token_clauses = []
         per_token_params: List[Any] = []
+        tok_cleans: List[str] = []
         for tok in tokens[:6]:
             tok_clean = tok.lower()
             for pref in ("https://", "http://", "www."):
                 if tok_clean.startswith(pref):
                     tok_clean = tok_clean[len(pref):]
+            if not tok_clean:
+                continue
+            tok_cleans.append(tok_clean)
             sp = f"%{tok_clean}%"
             per_token_clauses.append(
                 "("
@@ -1080,6 +1090,11 @@ def get_platforms(
             )
             per_token_params.extend([sp] * 16)
 
+        if not tok_cleans:
+            tok_cleans = [raw_l]
+            per_token_clauses = ["(LOWER(name) LIKE ? OR LOWER(domain) LIKE ?)"]
+            per_token_params = [f"%{raw_l}%", f"%{raw_l}%"]
+
         token_expr = " AND ".join(per_token_clauses)
         if compact_q:
             compact_sp = f"%{compact_q}%"
@@ -1091,14 +1106,71 @@ def get_platforms(
             query_parts.append(f"({token_expr})")
             params.extend(per_token_params)
 
+        # Relevance ranking: exact / starts-with / name / domain matches ALWAYS surface on top
+        n_expr = "LOWER(TRIM(COALESCE(name, '')))"
+        d_expr = "LOWER(REPLACE(TRIM(COALESCE(domain, '')), 'www.', ''))"
+        cn_expr = "REPLACE(REPLACE(REPLACE(LOWER(COALESCE(name, '')), ' ', ''), '-', ''), '.', '')"
+        cd_expr = "REPLACE(REPLACE(REPLACE(LOWER(COALESCE(domain, '')), ' ', ''), '-', ''), '.', '')"
+        tok0 = tok_cleans[0]
+        all_tok_in_nd = " AND ".join([f"({n_expr} LIKE ? OR {d_expr} LIKE ?)" for _ in tok_cleans])
+        any_tok_in_nd = " OR ".join([f"({n_expr} LIKE ? OR {d_expr} LIKE ?)" for _ in tok_cleans])
+
+        rel_sql = f"""CASE
+            WHEN {n_expr} = ? OR {d_expr} = ? OR {cn_expr} = ? OR {cd_expr} = ? THEN 0
+            WHEN {n_expr} LIKE ? OR {d_expr} LIKE ? OR {cn_expr} LIKE ? OR {cd_expr} LIKE ? THEN 1
+            WHEN {n_expr} LIKE ? OR {d_expr} LIKE ? OR {cn_expr} LIKE ? OR {cd_expr} LIKE ? THEN 2
+            WHEN ({all_tok_in_nd}) THEN 3
+            WHEN ({any_tok_in_nd}) THEN 4
+            WHEN LOWER(COALESCE(url, '')) LIKE ? OR LOWER(COALESCE(form_url, '')) LIKE ? OR LOWER(COALESCE(submitted_url, '')) LIKE ? OR LOWER(COALESCE(profile_url, '')) LIKE ? OR LOWER(COALESCE(profile_managed_by, '')) LIKE ? THEN 5
+            WHEN LOWER(COALESCE(category, '')) LIKE ? OR LOWER(COALESCE(high_level_category, '')) LIKE ? OR LOWER(COALESCE(listing_method, '')) LIKE ? OR LOWER(COALESCE(primary_benefit, '')) LIKE ? OR LOWER(COALESCE(profile_status, '')) LIKE ? THEN 6
+            WHEN LOWER(COALESCE(crm_next_action, '')) LIKE ? OR LOWER(COALESCE(crm_notes, '')) LIKE ? OR LOWER(COALESCE(submission_mode, '')) LIKE ? THEN 7
+            ELSE 8
+        END"""
+        cq_nonempty = compact_q or raw_l.replace(" ", "").replace("-", "").replace(".", "")
+        ch_nonempty = compact_host_q or cq_nonempty
+        rel_params.extend([raw_l, host_q, cq_nonempty, ch_nonempty])
+        rel_params.extend([f"{raw_l}%", f"{host_q}%", f"{cq_nonempty}%", f"{ch_nonempty}%"])
+        rel_params.extend([f"%{raw_l}%", f"%{host_q}%", f"%{cq_nonempty}%", f"%{ch_nonempty}%"])
+        for t in tok_cleans:
+            rel_params.extend([f"%{t}%", f"%{t}%"])
+        for t in tok_cleans:
+            rel_params.extend([f"%{t}%", f"%{t}%"])
+        sp0 = f"%{tok0}%"
+        rel_params.extend([sp0] * 5)
+        rel_params.extend([sp0] * 5)
+        rel_params.extend([sp0] * 3)
+
     where_clause = " AND ".join(query_parts)
 
     tab_metrics = _compute_tab_quality_metrics(c, where_clause, params, latest_run_id)
     total_count = tab_metrics["total"]
     profile_crm_summary = _compute_profile_crm_summary(c)
 
+    active_status_expr = (
+        "CASE WHEN COALESCE(profile_status, '') != '' THEN 0 "
+        "WHEN status IN ('submitted', 'approved') THEN 1 "
+        "WHEN status NOT IN ('unqualified', 'not_suitable', 'dismissed') THEN 2 "
+        "ELSE 3 END"
+    )
     order_params: List[Any] = []
-    if sort_by == "date_desc":
+    if rel_sql:
+        order_params.extend(rel_params)
+        if sort_by == "date_desc":
+            order_sql = f"ORDER BY {rel_sql} ASC, COALESCE(discovered_at, '') DESC, score DESC, id DESC"
+        elif sort_by == "date_asc":
+            order_sql = f"ORDER BY {rel_sql} ASC, COALESCE(discovered_at, '') ASC, id ASC"
+        elif sort_by == "score_asc":
+            order_sql = f"ORDER BY {rel_sql} ASC, score ASC, COALESCE(discovered_at, '') DESC, id DESC"
+        elif sort_by == "last_checked_asc":
+            order_sql = f"ORDER BY {rel_sql} ASC, CASE WHEN COALESCE(profile_last_checked, '') = '' THEN 0 ELSE 1 END, COALESCE(profile_last_checked, '') ASC, score DESC, id DESC"
+        elif sort_by == "new_reg_first":
+            order_sql = f"ORDER BY {rel_sql} ASC, COALESCE(new_registration, 0) DESC, COALESCE(crm_action_needed, 0) DESC, {active_status_expr} ASC, score DESC, id DESC"
+        elif sort_by == "latest_search_first":
+            order_sql = f"ORDER BY {rel_sql} ASC, CASE WHEN ? > 0 AND COALESCE(last_search_run_id, 0) = ? THEN 0 ELSE 1 END, {active_status_expr} ASC, score DESC, id DESC"
+            order_params.extend([latest_run_id, latest_run_id])
+        else:
+            order_sql = f"ORDER BY {rel_sql} ASC, {active_status_expr} ASC, score DESC, id DESC"
+    elif sort_by == "date_desc":
         order_sql = "ORDER BY COALESCE(discovered_at, '') DESC, score DESC, id DESC"
     elif sort_by == "date_asc":
         order_sql = "ORDER BY COALESCE(discovered_at, '') ASC, id ASC"

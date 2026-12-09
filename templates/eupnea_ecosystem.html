@@ -4612,10 +4612,27 @@
       if (scope === 'presence') {
         presenceState.qualificationStatus = next;
         presenceState.page = 1;
+        const slider = document.getElementById('presence-score-slider');
+        const sVal = document.getElementById('presence-score-val');
+        if (next !== 'all') {
+          presenceState.minScore = 0;
+          if (slider) slider.value = 0;
+          if (sVal) sVal.innerText = '0+';
+        } else if (presenceState.minScore === 0) {
+          presenceState.minScore = 50;
+          if (slider) slider.value = 50;
+          if (sVal) sVal.innerText = '50+';
+        }
         loadPresencePlatforms();
       } else if (scope === 'review') {
         reviewState.qualificationStatus = next;
         reviewState.page = 1;
+        if (next !== 'all') {
+          reviewState.tier = 'all';
+          reviewState.high_level_category = 'all';
+        } else {
+          reviewState.tier = 'all_active';
+        }
         loadReviewQueue();
       } else if (scope === 'profiles') {
         profilesCrmState.qualificationStatus = next;

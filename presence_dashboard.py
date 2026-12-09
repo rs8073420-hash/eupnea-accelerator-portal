@@ -1005,7 +1005,8 @@ def get_platforms(
         elif smartmatch_filter == "any":
             query_parts.append("is_smartmatch = 1")
 
-    if tier and tier != "all" and status not in ("unqualified", "not_suitable", "perk_benefit", "dismissed"):
+    has_explicit_qual = bool(qualification_status and qualification_status != "all")
+    if tier and tier != "all" and status not in ("unqualified", "not_suitable", "perk_benefit", "dismissed") and not has_explicit_qual:
         if tier == "tier_1":
             query_parts.append("tier = 'tier_1'")
         elif tier == "tier_2":
@@ -1032,7 +1033,7 @@ def get_platforms(
         elif platform_type in ("partner", "ecosystem_partner"):
             query_parts.append("LOWER(category_type) IN ('partner', 'ecosystem_partner')")
 
-    if min_score > 0:
+    if min_score > 0 and not has_explicit_qual:
         query_parts.append("score >= ?")
         params.append(min_score)
 

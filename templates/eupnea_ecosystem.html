@@ -2397,6 +2397,10 @@
           </div>
         </div>
 
+        <!-- Qualification Status Filter Strip (Presence) -->
+        <div id="qual-filter-bar-presence" class="glass-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 shadow-xs text-xs font-mono">
+        </div>
+
         <!-- High-Level Category Switcher in Presence Room -->
         <div class="glass-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 shadow-xs">
           <div class="flex items-center gap-2 flex-wrap">
@@ -2449,43 +2453,7 @@
           </div>
 
           <!-- Bulk Actions Toolbar (Presence) -->
-          <div id="bulk-bar-presence" class="hidden mb-3 p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="font-mono font-semibold text-blue-900"><span id="bulk-count-presence">0</span> selected</span>
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="bulk-owner-presence" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
-                <option value="">Assign Owner...</option>
-                <option value="Panagiotis Dimitrelis">Panagiotis Dimitrelis</option>
-                <option value="Aadarsh Singh Raghav">Aadarsh Singh Raghav</option>
-                <option value="Sreelakshmi Ajith K">Sreelakshmi Ajith K</option>
-                <option value="Shruti Sharma">Shruti Sharma</option>
-                <option value="Client Services Lead">Client Services Lead</option>
-              </select>
-              <select id="bulk-ps-presence" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
-                <option value="">Profile Status...</option>
-                <option value="Created">Created</option>
-                <option value="Pending Approval">Pending Approval</option>
-                <option value="Live">Live</option>
-                <option value="Receiving Registrations">Receiving Registrations</option>
-              </select>
-              <select id="bulk-intake-presence" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
-                <option value="">Intake Status...</option>
-                <option value="ok">Up to Date</option>
-                <option value="new_reg">New Registration</option>
-                <option value="action">Action Needed</option>
-                <option value="both">New Reg + Action</option>
-              </select>
-              <select id="bulk-listing-presence" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
-                <option value="">Listing Option...</option>
-                <option value="Direct programme submission">Direct programme submission</option>
-                <option value="Email enquiry">Email enquiry</option>
-                <option value="Partnership opportunities">Partnership opportunities</option>
-                <option value="Ecosystem/network membership">Ecosystem/network membership</option>
-                <option value="Manual or curated listing requests">Manual or curated listing requests</option>
-              </select>
-              <button onclick="executeBulkCrmAction('presence', false)" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">Apply Bulk</button>
-              <button onclick="executeBulkCrmAction('presence', true)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-semibold cursor-pointer">Flag Not Suitable</button>
-            </div>
-          </div>
+          <div id="bulk-bar-presence" class="hidden mb-3 p-3 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
 
           <div class="overflow-x-auto max-h-[68vh] overflow-y-auto rounded-xl border border-slate-200">
             <table class="w-full text-left text-xs border-collapse">
@@ -2509,9 +2477,19 @@
           </div>
 
           <!-- Pagination Controls -->
-          <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-mono">
+          <div class="mt-4 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
             <span id="presence-pagination-info" class="text-slate-600">Page 1 of 17</span>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <label class="text-slate-500 flex items-center gap-1.5">
+                <span>Rows:</span>
+                <select id="presence-limit-select" onchange="handlePresenceLimitChange(this.value)" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 cursor-pointer">
+                  <option value="25" selected>25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                  <option value="250">250</option>
+                  <option value="500">500</option>
+                </select>
+              </label>
               <button onclick="changePresencePage(-1)" id="presence-prev-btn" class="px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer">Previous</button>
               <button onclick="changePresencePage(1)" id="presence-next-btn" class="px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer">Next</button>
             </div>
@@ -2584,6 +2562,10 @@
           </div>
         </div>
 
+        <!-- Qualification Status Filter Strip (Review) -->
+        <div id="qual-filter-bar-review" class="glass-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 shadow-xs text-xs font-mono">
+        </div>
+
         <!-- High-Level Category Switcher in Review Queue -->
         <div class="glass-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 shadow-xs">
           <div class="flex items-center gap-2 flex-wrap">
@@ -2632,43 +2614,7 @@
         <!-- Review Queue Table -->
         <div class="glass-card rounded-2xl p-5">
           <!-- Bulk Actions Toolbar (Review) -->
-          <div id="bulk-bar-review" class="hidden mb-3 p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="font-mono font-semibold text-blue-900"><span id="bulk-count-review">0</span> selected</span>
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="bulk-owner-review" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
-                <option value="">Assign Owner...</option>
-                <option value="Panagiotis Dimitrelis">Panagiotis Dimitrelis</option>
-                <option value="Aadarsh Singh Raghav">Aadarsh Singh Raghav</option>
-                <option value="Sreelakshmi Ajith K">Sreelakshmi Ajith K</option>
-                <option value="Shruti Sharma">Shruti Sharma</option>
-                <option value="Client Services Lead">Client Services Lead</option>
-              </select>
-              <select id="bulk-ps-review" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
-                <option value="">Profile Status...</option>
-                <option value="Created">Created</option>
-                <option value="Pending Approval">Pending Approval</option>
-                <option value="Live">Live</option>
-                <option value="Receiving Registrations">Receiving Registrations</option>
-              </select>
-              <select id="bulk-intake-review" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
-                <option value="">Intake Status...</option>
-                <option value="ok">Up to Date</option>
-                <option value="new_reg">New Registration</option>
-                <option value="action">Action Needed</option>
-                <option value="both">New Reg + Action</option>
-              </select>
-              <select id="bulk-listing-review" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
-                <option value="">Listing Option...</option>
-                <option value="Direct programme submission">Direct programme submission</option>
-                <option value="Email enquiry">Email enquiry</option>
-                <option value="Partnership opportunities">Partnership opportunities</option>
-                <option value="Ecosystem/network membership">Ecosystem/network membership</option>
-                <option value="Manual or curated listing requests">Manual or curated listing requests</option>
-              </select>
-              <button onclick="executeBulkCrmAction('review', false)" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">Apply Bulk</button>
-              <button onclick="executeBulkCrmAction('review', true)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-semibold cursor-pointer">Flag Not Suitable</button>
-            </div>
-          </div>
+          <div id="bulk-bar-review" class="hidden mb-3 p-3 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
 
           <div class="overflow-x-auto max-h-[68vh] overflow-y-auto rounded-xl border border-slate-200">
             <table class="w-full text-left text-xs border-collapse">
@@ -2693,9 +2639,19 @@
           </div>
 
           <!-- Pagination -->
-          <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-mono">
+          <div class="mt-4 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
             <span id="review-pagination-info" class="text-slate-600">Page 1 of 1</span>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <label class="text-slate-500 flex items-center gap-1.5">
+                <span>Rows:</span>
+                <select id="review-limit-select" onchange="handleReviewLimitChange(this.value)" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 cursor-pointer">
+                  <option value="25" selected>25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                  <option value="250">250</option>
+                  <option value="500">500</option>
+                </select>
+              </label>
               <button onclick="changeReviewPage(-1)" id="review-prev-btn" class="px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer">Previous</button>
               <button onclick="changeReviewPage(1)" id="review-next-btn" class="px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer">Next</button>
             </div>
@@ -3113,18 +3069,26 @@
           </select>
         </div>
 
+        <!-- Qualification Status Filter Strip (Created Profiles CRM) -->
+        <div id="qual-filter-bar-profiles" class="glass-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 shadow-xs text-xs font-mono">
+        </div>
+
         <!-- CRM Listings Table -->
         <div class="glass-card rounded-2xl p-5 bg-white border border-slate-200 shadow-xs">
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
             <span class="font-syne font-bold text-sm text-slate-900">Managed Accelerator Listings &amp; Inbound Activity</span>
             <span id="profiles-crm-count-label" class="font-mono text-xs text-slate-500">0 profiles</span>
           </div>
+          <!-- Bulk Actions Toolbar (Created Profiles CRM) -->
+          <div id="bulk-bar-profiles" class="hidden mb-3 p-3 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+
           <div class="overflow-x-auto max-h-[68vh] overflow-y-auto rounded-xl border border-slate-200">
             <table class="w-full text-left text-xs border-collapse">
               <thead class="sticky top-0 z-10 font-mono uppercase text-[10px] text-slate-600 bg-slate-50 border-b border-slate-200">
                 <tr>
+                  <th class="py-2.5 px-2 w-8"><input type="checkbox" id="select-all-profiles" onclick="toggleSelectAllRows('profiles', this.checked)" class="rounded border-slate-300 accent-slate-900 cursor-pointer" title="Select all visible rows"></th>
                   <th class="py-2.5 px-2.5">Platform &amp; Link</th>
-                  <th class="py-2.5 px-2.5">Profile Stage</th>
+                  <th class="py-2.5 px-2.5">Stage &amp; Qualification</th>
                   <th class="py-2.5 px-2.5">Managed by</th>
                   <th class="py-2.5 px-2.5">Last Checked</th>
                   <th class="py-2.5 px-2.5">New Reg</th>
@@ -3133,7 +3097,7 @@
                 </tr>
               </thead>
               <tbody id="profiles-crm-tbody" class="divide-y divide-slate-200 font-sans">
-                <tr><td colspan="7" class="p-8 text-center text-slate-500 font-mono text-xs">Loading Created Profiles CRM...</td></tr>
+                <tr><td colspan="8" class="p-8 text-center text-slate-500 font-mono text-xs">Loading Created Profiles CRM...</td></tr>
               </tbody>
             </table>
           </div>
@@ -3749,6 +3713,22 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
+              <label for="detail-crm-qual-status" class="block text-[10px] font-mono font-bold uppercase text-slate-600 mb-1">Manual Qualification Status</label>
+              <select id="detail-crm-qual-status" class="w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-900">
+                <option value="Qualified">Qualified</option>
+                <option value="Not Qualified">Not Qualified</option>
+                <option value="Under Review">Under Review</option>
+                <option value="Needs Further Information">Needs Further Information</option>
+              </select>
+            </div>
+            <div>
+              <label for="detail-crm-qual-notes" class="block text-[10px] font-mono font-bold uppercase text-slate-600 mb-1">Qualification Review Note</label>
+              <input type="text" id="detail-crm-qual-notes" placeholder="Why qualified / missing criteria / info needed..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs text-slate-900">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
               <label for="detail-crm-profile-status" class="block text-[10px] font-mono font-bold uppercase text-slate-600 mb-1">Profile Status (Dropdown)</label>
               <select id="detail-crm-profile-status" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-900">
                 <option value="">Not Created (Available for AI Search)</option>
@@ -4241,6 +4221,23 @@
           <label class="block text-xs font-mono text-slate-600 mb-1">SCORE (0–100)</label>
           <input type="number" id="manual-score" value="95" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 font-mono">
         </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-mono text-slate-600 mb-1">QUALIFICATION STATUS</label>
+            <select id="manual-qual-status" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 font-semibold">
+              <option value="Qualified" selected>Qualified</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Needs Further Information">Needs Further Information</option>
+              <option value="Not Qualified">Not Qualified</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-mono text-slate-600 mb-1">ASSIGN OWNER</label>
+            <select id="manual-owner" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-900">
+              <option value="">Unassigned</option>
+            </select>
+          </div>
+        </div>
       </div>
 
       <button onclick="confirmAddManualPlatform()" class="w-full py-2.5 rounded-xl font-semibold text-xs text-white bg-slate-900 hover:bg-slate-800 cursor-pointer">
@@ -4565,6 +4562,7 @@
       topHubsOnly: false,
       excludeProfiles: false,
       listingMethod: 'all',
+      qualificationStatus: 'all',
       total: 400,
       pages: 16,
       items: []
@@ -4583,10 +4581,138 @@
       topHubsOnly: false,
       excludeProfiles: false,
       listingMethod: 'all',
+      qualificationStatus: 'all',
       page: 1,
       limit: 25,
       items: []
     };
+
+    const QUALIFICATION_STATUS_LIST = [
+      'Qualified',
+      'Not Qualified',
+      'Under Review',
+      'Needs Further Information'
+    ];
+
+    function getQualificationStyle(qs) {
+      switch ((qs || '').trim()) {
+        case 'Qualified':
+          return 'bg-emerald-50 text-emerald-900 border-emerald-300 font-semibold';
+        case 'Not Qualified':
+          return 'bg-rose-50 text-rose-900 border-rose-300 font-semibold';
+        case 'Needs Further Information':
+          return 'bg-sky-50 text-sky-900 border-sky-300 font-semibold';
+        default:
+          return 'bg-amber-50 text-amber-900 border-amber-300 font-semibold';
+      }
+    }
+
+    function setQualificationFilter(scope, val) {
+      const next = val || 'all';
+      if (scope === 'presence') {
+        presenceState.qualificationStatus = next;
+        presenceState.page = 1;
+        loadPresencePlatforms();
+      } else if (scope === 'review') {
+        reviewState.qualificationStatus = next;
+        reviewState.page = 1;
+        loadReviewQueue();
+      } else if (scope === 'profiles') {
+        profilesCrmState.qualificationStatus = next;
+        loadProfilesCrmRoom();
+      }
+    }
+
+    function renderQualificationFilterStrip(scope, activeVal, qb) {
+      const el = document.getElementById(`qual-filter-bar-${scope}`);
+      if (!el) return;
+      const b = qb || {};
+      const opts = [
+        { val: 'all', label: `All${b.total != null ? ` (${b.total})` : ''}`, cls: 'bg-slate-900 text-white border-slate-900' },
+        { val: 'Qualified', label: `✓ Qualified${b.qualified != null ? ` (${b.qualified})` : ''}`, cls: 'bg-emerald-600 text-white border-emerald-700' },
+        { val: 'Under Review', label: `⏳ Under Review${b.under_review != null ? ` (${b.under_review})` : ''}`, cls: 'bg-amber-600 text-white border-amber-700' },
+        { val: 'Needs Further Information', label: `❓ Needs Further Info${b.needs_info != null ? ` (${b.needs_info})` : ''}`, cls: 'bg-sky-700 text-white border-sky-800' },
+        { val: 'pending', label: `Pending Review + Info${b.pending_total != null ? ` (${b.pending_total})` : ''}`, cls: 'bg-indigo-700 text-white border-indigo-800' },
+        { val: 'Not Qualified', label: `✗ Not Qualified${b.not_qualified != null ? ` (${b.not_qualified})` : ''}`, cls: 'bg-rose-700 text-white border-rose-800' },
+      ];
+      el.innerHTML = `
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] font-bold text-slate-700 mr-1">Qualification Status:</span>
+          ${opts.map(o => {
+            const isAct = (activeVal || 'all') === o.val;
+            return `<button type="button" onclick="setQualificationFilter('${scope}', '${o.val}')" class="px-2.5 py-1 rounded-lg border text-[11px] transition-colors cursor-pointer ${isAct ? o.cls + ' font-bold shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 font-medium'}">${o.label}</button>`;
+          }).join('')}
+        </div>
+        <span class="text-[10px] text-slate-500">Manual review overrides AI score</span>
+      `;
+    }
+
+    function handlePresenceLimitChange(val) {
+      presenceState.limit = Math.max(1, parseInt(val || '25', 10) || 25);
+      presenceState.page = 1;
+      loadPresencePlatforms();
+    }
+
+    function handleReviewLimitChange(val) {
+      reviewState.limit = Math.max(1, parseInt(val || '25', 10) || 25);
+      reviewState.page = 1;
+      loadReviewQueue();
+    }
+
+    function renderAllBulkToolbars() {
+      const ownerOptionsHtml = `<option value="">Assign Owner...</option><option value="__clear__">Clear Owner (Unassign)</option>` +
+        crmTeamOwners.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      ['presence', 'review', 'profiles'].forEach(scope => {
+        const bar = document.getElementById(`bulk-bar-${scope}`);
+        if (!bar) return;
+        bar.innerHTML = `
+          <span class="font-mono font-semibold text-blue-900 shrink-0"><span id="bulk-count-${scope}">0</span> selected</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="bulk-qual-${scope}" class="rounded-lg border border-emerald-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800">
+              <option value="">Qualification Status...</option>
+              <option value="Qualified">✓ Qualified</option>
+              <option value="Not Qualified">✗ Not Qualified</option>
+              <option value="Under Review">⏳ Under Review</option>
+              <option value="Needs Further Information">❓ Needs Further Information</option>
+            </select>
+            <select id="bulk-owner-${scope}" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">${ownerOptionsHtml}</select>
+            <select id="bulk-ps-${scope}" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+              <option value="">Profile Stage...</option>
+              <option value="Created">Created</option>
+              <option value="Pending Approval">Pending Approval</option>
+              <option value="Live">Live</option>
+              <option value="Receiving Registrations">Receiving Registrations</option>
+              <option value="__clear__">Clear Profile Stage</option>
+            </select>
+            <select id="bulk-benefit-${scope}" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+              <option value="">Strategic Benefit...</option>
+              <option value="Registration Pipeline Hub">Registration Pipeline Hub</option>
+              <option value="Founder Prospecting Tool">Founder Prospecting Tool</option>
+              <option value="Marketing &amp; Brand Reach">Marketing &amp; Brand Reach</option>
+              <option value="Direct 1-to-1 Engagement">Direct 1-to-1 Engagement</option>
+            </select>
+            <select id="bulk-listing-${scope}" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+              <option value="">Listing Option...</option>
+              <option value="Direct programme submission">Direct programme submission</option>
+              <option value="Email enquiry">Email enquiry</option>
+              <option value="Partnership opportunities">Partnership opportunities</option>
+              <option value="Ecosystem/network membership">Ecosystem/network membership</option>
+              <option value="Manual or curated listing requests">Manual or curated listing requests</option>
+            </select>
+            <select id="bulk-intake-${scope}" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+              <option value="">Intake Status...</option>
+              <option value="ok">Up to Date</option>
+              <option value="new_reg">New Registration</option>
+              <option value="action">Action Needed</option>
+              <option value="both">New Reg + Action</option>
+            </select>
+            <button type="button" onclick="executeBulkCrmAction('${scope}', false)" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">Apply Selected Updates</button>
+            <button type="button" onclick="executeBulkCrmAction('${scope}', 'qualified')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">Mark Qualified</button>
+            <button type="button" onclick="executeBulkCrmAction('${scope}', true)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-semibold cursor-pointer">Mark Not Qualified</button>
+          </div>
+        `;
+      });
+    }
 
     let crmTeamOwners = [
       'Panagiotis Dimitrelis',
@@ -4601,6 +4727,7 @@
     let profilesCrmState = {
       search: '',
       profileStatus: 'all',
+      qualificationStatus: 'all',
       managedBy: 'all',
       primaryBenefit: 'all',
       listingMethod: 'all',
@@ -4622,20 +4749,7 @@
           }
         }
       } catch (e) {}
-      const ownerOptionsHtml = `<option value="">Assign Owner...</option>` +
-        crmTeamOwners.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
-      const bulkPresenceOwner = document.getElementById('bulk-owner-presence');
-      if (bulkPresenceOwner) {
-        const prev = bulkPresenceOwner.value || '';
-        bulkPresenceOwner.innerHTML = ownerOptionsHtml;
-        bulkPresenceOwner.value = prev;
-      }
-      const bulkReviewOwner = document.getElementById('bulk-owner-review');
-      if (bulkReviewOwner) {
-        const prev = bulkReviewOwner.value || '';
-        bulkReviewOwner.innerHTML = ownerOptionsHtml;
-        bulkReviewOwner.value = prev;
-      }
+      renderAllBulkToolbars();
       const ownerFilter = document.getElementById('profiles-crm-owner-filter');
       if (ownerFilter) {
         const curr = ownerFilter.value || 'all';
@@ -4649,6 +4763,13 @@
         detSel.innerHTML = `<option value="">Unassigned</option>` +
           crmTeamOwners.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
         detSel.value = currDet;
+      }
+      const manSel = document.getElementById('manual-owner');
+      if (manSel) {
+        const currMan = manSel.value || '';
+        manSel.innerHTML = `<option value="">Unassigned</option>` +
+          crmTeamOwners.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+        manSel.value = currMan;
       }
       return crmTeamOwners;
     }
@@ -5570,6 +5691,9 @@
         if (presenceState.listingMethod && presenceState.listingMethod !== 'all') {
           queryParams.append('listing_method', presenceState.listingMethod);
         }
+        if (presenceState.qualificationStatus && presenceState.qualificationStatus !== 'all') {
+          queryParams.append('qualification_status', presenceState.qualificationStatus);
+        }
 
         const res = await fetch(`/api/platforms?${queryParams.toString()}`, { cache: 'no-store', signal });
         const data = await res.json();
@@ -5578,6 +5702,8 @@
         presenceState.total = data.total;
         presenceState.pages = data.pages;
         presenceState.items = data.platforms;
+        if (data.profile_crm_summary) updateCrmBadgesFromSummary(data.profile_crm_summary);
+        renderQualificationFilterStrip('presence', presenceState.qualificationStatus, data.profile_crm_summary?.qualification_breakdown);
 
         if (data.tab_metrics) {
           renderTabQualityBar('presence-tab-quality-bar', data.tab_metrics, data);
@@ -5832,10 +5958,15 @@
         if (reviewState.listingMethod && reviewState.listingMethod !== 'all') {
           queryParams.append('listing_method', reviewState.listingMethod);
         }
+        if (reviewState.qualificationStatus && reviewState.qualificationStatus !== 'all') {
+          queryParams.append('qualification_status', reviewState.qualificationStatus);
+        }
 
         const res = await fetch(`/api/platforms?${queryParams.toString()}`, { cache: 'no-store', signal });
         const data = await res.json();
         if (seq !== _reviewReqSeq) return;
+        if (data.profile_crm_summary) updateCrmBadgesFromSummary(data.profile_crm_summary);
+        renderQualificationFilterStrip('review', reviewState.qualificationStatus, data.profile_crm_summary?.qualification_breakdown);
 
         if (data.tab_metrics) {
           renderTabQualityBar('review-tab-quality-bar', data.tab_metrics, data);
@@ -6115,7 +6246,7 @@
           const qs = new URLSearchParams({
             search: q,
             global_search: 'true',
-            limit: '50',
+            limit: '100',
             page: '1',
             _ts: String(Date.now())
           });
@@ -6129,20 +6260,23 @@
           }
           dd.innerHTML = `
             <div class="sticky top-0 px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[10px] font-mono font-bold text-slate-600 flex items-center justify-between gap-2 z-10">
-              <span>${d.total} match${d.total === 1 ? '' : 'es'} · top name matches first</span>
-              <button type="button" onclick="jumpToDirectoryWithSearch(${JSON.stringify(q).replace(/"/g, '&quot;')})" class="text-blue-700 hover:underline cursor-pointer shrink-0">Filter Directory Index →</button>
+              <span>Showing ${list.length} of ${d.total} match${d.total === 1 ? '' : 'es'} · top name matches first</span>
+              <button type="button" onclick="jumpToDirectoryWithSearch(${JSON.stringify(q).replace(/"/g, '&quot;')})" class="text-blue-700 hover:underline cursor-pointer shrink-0">Filter Directory Index (${d.total}) →</button>
             </div>
           ` + list.map(p => {
             const ps = p.profile_status || '';
+            const qsLabel = p.qualification_status || 'Under Review';
+            const qsPill = `<span class="shrink-0 px-1.5 py-0.5 rounded border text-[9px] font-mono ${getQualificationStyle(qsLabel)}">${escapeHtml(qsLabel)}</span>`;
             const psBadge = ps
               ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px] font-mono font-semibold">${escapeHtml(ps)}</span>`
-              : `<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[9px] font-mono">${escapeHtml(p.status || 'in_review')}</span>`;
+              : '';
             const own = (p.profile_managed_by || '').trim();
             return `
               <div class="px-3 py-2.5 hover:bg-blue-50/50 flex items-center justify-between gap-3 text-xs">
                 <div class="min-w-0 flex-1 cursor-pointer" onclick="closeGlobalSearchDropdown(); openPlatformDetail(${p.id});">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="font-semibold text-slate-900 truncate max-w-[230px]">${escapeHtml(p.name)}</span>
+                    <span class="font-semibold text-slate-900 truncate max-w-[210px]">${escapeHtml(p.name)}</span>
+                    ${qsPill}
                     ${psBadge}
                     ${own ? `<span class="text-[10px] font-mono text-indigo-700 shrink-0">· ${escapeHtml(own)}</span>` : ''}
                   </div>
@@ -6408,6 +6542,10 @@
 
         // Populate CRM fields inside Platform Detail modal
         await ensureCrmTeamOwners();
+        const crmQualEl = document.getElementById('detail-crm-qual-status');
+        if (crmQualEl) crmQualEl.value = p.qualification_status || 'Under Review';
+        const crmQNotesEl = document.getElementById('detail-crm-qual-notes');
+        if (crmQNotesEl) crmQNotesEl.value = p.qualification_notes || '';
         const crmStatusEl = document.getElementById('detail-crm-profile-status');
         if (crmStatusEl) crmStatusEl.value = p.profile_status || '';
         const crmOwnerEl = document.getElementById('detail-crm-managed-by');
@@ -6736,12 +6874,12 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: 'submitted', submitted_url: url })
         });
+        const d = await res.json();
         if (res.ok) {
+          if (d.platform) _syncPlatformToStateAndLedger(d.platform);
           showToast('Platform marked as submitted. Visit tracking active.', 'success');
           closeSubmitModal();
-          loadPresencePlatforms();
-          loadReviewQueue();
-          loadDashboardStats();
+          await _refreshCrmRoomsAfterSave();
         }
       } catch (err) {
         showToast('Failed to update submission status.', 'error');
@@ -6756,11 +6894,12 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: 'approved' })
         });
+        const d = await res.json();
         if (res.ok) {
+          if (d.platform) _syncPlatformToStateAndLedger(d.platform);
           showToast('Draft approved and ready for live submission.', 'success');
           closePlatformModal();
-          loadPresencePlatforms();
-          loadReviewQueue();
+          await _refreshCrmRoomsAfterSave();
         }
       } catch (err) {
         showToast('Error approving draft.', 'error');
@@ -6774,11 +6913,12 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: 'dismissed' })
         });
+        const d = await res.json();
         if (res.ok) {
+          if (d.platform) _syncPlatformToStateAndLedger(d.platform);
           showToast('Platform dismissed from working queue.', 'info');
           closePlatformModal();
-          loadPresencePlatforms();
-          loadReviewQueue();
+          await _refreshCrmRoomsAfterSave();
         }
       } catch (err) {
         showToast('Error dismissing platform.', 'error');
@@ -6806,11 +6946,12 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ score, reason })
         });
+        const d = await res.json();
         if (res.ok) {
+          if (d.platform) _syncPlatformToStateAndLedger(d.platform);
           showToast(`Score updated to ${score}.`, 'success');
           closeEditScoreModal();
-          loadPresencePlatforms();
-          loadReviewQueue();
+          await _refreshCrmRoomsAfterSave();
         }
       } catch (err) {
         showToast('Error saving score.', 'error');
@@ -6818,7 +6959,8 @@
     }
 
     // Add Platform Manually Modal
-    function openAddManualPlatformModal() {
+    async function openAddManualPlatformModal() {
+      await ensureCrmTeamOwners();
       document.getElementById('modal-add-manual').classList.remove('hidden');
     }
     function closeAddManualModal() {
@@ -6829,6 +6971,8 @@
       const domain = document.getElementById('manual-domain').value;
       const category = document.getElementById('manual-category').value;
       const score = parseInt(document.getElementById('manual-score').value);
+      const qualStatus = document.getElementById('manual-qual-status')?.value || 'Qualified';
+      const owner = document.getElementById('manual-owner')?.value || '';
 
       if (!name || !domain) {
         alert('Please provide name and domain.');
@@ -6838,7 +6982,7 @@
         const res = await fetch('/api/platforms/add-manual', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, domain, category, score, status: 'submitted' })
+          body: JSON.stringify({ name, domain, category, score, status: 'submitted', qualification_status: qualStatus, profile_managed_by: owner })
         });
         const data = await res.json();
         if (res.ok) {
@@ -6846,6 +6990,8 @@
             _syncPlatformToStateAndLedger(data.platform);
           }
           showToast(data.message, 'success');
+          document.getElementById('manual-name').value = '';
+          document.getElementById('manual-domain').value = '';
           closeAddManualModal();
           await Promise.allSettled([
             loadPresencePlatforms(),
@@ -8718,6 +8864,8 @@
       }
 
       const psSelectCls = getProfileStatusStyle(ps);
+      const qualSt = (p.qualification_status || 'Under Review').trim();
+      const qualCls = getQualificationStyle(qualSt);
       const pBenefit = p.primary_benefit || (p.is_registration_hub ? 'Registration Pipeline Hub' : 'Direct 1-to-1 Engagement');
       const lm = p.listing_method || 'Direct programme submission';
       const benefitCls = pBenefit === 'Registration Pipeline Hub'
@@ -8738,6 +8886,12 @@
             ${profileLinkHtml}
             <span class="px-1.5 py-0.5 rounded border text-[9px] font-mono font-semibold ${benefitCls}" title="${escapeHtml(p.benefit_rationale || '')}">${escapeHtml(pBenefit)}</span>
           </div>
+          <select onchange="savePlatformCrmQuick(${p.id}, { qualification_status: this.value }, '${sourceRoom}')" class="w-full rounded-md border px-2 py-1 text-[11px] font-mono cursor-pointer ${qualCls}" title="Manual Qualification Status">
+            <option value="Qualified" ${qualSt === 'Qualified' ? 'selected' : ''}>✓ Qualified</option>
+            <option value="Not Qualified" ${qualSt === 'Not Qualified' ? 'selected' : ''}>✗ Not Qualified</option>
+            <option value="Under Review" ${qualSt === 'Under Review' ? 'selected' : ''}>⏳ Under Review</option>
+            <option value="Needs Further Information" ${qualSt === 'Needs Further Information' ? 'selected' : ''}>❓ Needs Further Info</option>
+          </select>
           <select onchange="savePlatformCrmQuick(${p.id}, { profile_status: this.value }, '${sourceRoom}')" class="w-full rounded-md border px-2 py-1 text-[11px] font-mono font-semibold cursor-pointer ${psSelectCls}" title="Accelerator Profile Status">
             <option value="" ${ps === '' ? 'selected' : ''}>Profile: Not Created</option>
             <option value="Created" ${ps === 'Created' ? 'selected' : ''}>Created</option>
@@ -8815,6 +8969,7 @@
       try {
         const map = _readCrmLedgerMap();
         const key = String((p.domain || `id_${p.id}`).toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0]);
+        const utcNow = new Date().toISOString().slice(0, 19).replace('T', ' ');
         map[key] = {
           platform_id: p.id,
           domain_key: key,
@@ -8834,7 +8989,7 @@
           profile_status: p.profile_status || '',
           profile_managed_by: p.profile_managed_by || '',
           profile_url: p.profile_url || '',
-          profile_last_checked: p.profile_last_checked || new Date().toISOString().slice(0, 19).replace('T', ' '),
+          profile_last_checked: p.profile_last_checked || utcNow,
           new_registration: Boolean(p.new_registration),
           new_registration_count: Number(p.new_registration_count || 0),
           last_registration_at: p.last_registration_at || '',
@@ -8843,11 +8998,21 @@
           crm_notes: p.crm_notes || '',
           primary_benefit: p.primary_benefit || '',
           listing_method: p.listing_method || '',
-          updated_at: p.profile_last_checked || new Date().toISOString().slice(0, 19).replace('T', ' ')
+          qualification_status: p.qualification_status || '',
+          qualification_notes: p.qualification_notes || '',
+          reviewed_by: p.reviewed_by || p.profile_managed_by || '',
+          reviewed_at: p.reviewed_at || p.profile_last_checked || utcNow,
+          updated_at: p.reviewed_at || p.profile_last_checked || utcNow
         };
         localStorage.setItem(CRM_LEDGER_STORAGE_KEY, JSON.stringify(map));
       } catch (e) {}
     }
+
+    const _PERSISTENCE_FIELDS = [
+      'profile_status', 'profile_managed_by', 'profile_url', 'submitted_url',
+      'crm_next_action', 'crm_notes', 'primary_benefit', 'listing_method',
+      'qualification_status', 'qualification_notes'
+    ];
 
     async function reconcileClientCrmLedger() {
       const ledgerMap = _readCrmLedgerMap();
@@ -8865,16 +9030,21 @@
       if (serverData.persistence) updatePersistenceStatusPill(serverData.persistence);
       const serverByKey = {};
       (serverData.records || []).forEach(r => {
-        const dk = String(r.domain_key || r.domain || `id_${r.platform_id}`).toLowerCase().replace(/^www\./, '');
+        const dk = String(r.domain_key || r.domain || `id_${r.platform_id}`).toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
         serverByKey[dk] = r;
       });
-      // Push any local saved CRM edits that were wiped on server restart or have newer timestamps
+      // Non-destructive reconcile: restore if server lacks ANY saved field OR client timestamp is newer
       const toRestore = entries.filter(loc => {
         const srv = serverByKey[loc.domain_key];
-        if (!srv) return Boolean(loc.profile_status || loc.profile_managed_by || loc.profile_url || loc.crm_notes || loc.listing_method);
-        const srvEmpty = !(srv.profile_status || '').trim() && !(srv.profile_managed_by || '').trim();
-        const locHasData = Boolean((loc.profile_status || '').trim() || (loc.profile_managed_by || '').trim() || (loc.profile_url || '').trim());
-        return (srvEmpty && locHasData) || ((loc.updated_at || '') > (srv.updated_at || ''));
+        const locHasAnyData = _PERSISTENCE_FIELDS.some(f => String(loc[f] || '').trim() !== '') || Boolean(loc.new_registration || loc.crm_action_needed);
+        if (!srv) return locHasAnyData;
+        const serverMissingSavedField = _PERSISTENCE_FIELDS.some(f => {
+          const lv = String(loc[f] || '').trim();
+          const sv = String(srv[f] || '').trim();
+          return lv !== '' && sv === '';
+        });
+        const locNewer = Boolean((loc.updated_at || '') && (!(srv.updated_at || '').trim() || (loc.updated_at || '') > (srv.updated_at || '')));
+        return serverMissingSavedField || (locHasAnyData && locNewer);
       });
       if (toRestore.length > 0) {
         const recRes = await fetch('/api/crm/reconcile', {
@@ -8886,16 +9056,28 @@
           const recData = await recRes.json();
           if (recData.profile_crm_summary) updateCrmBadgesFromSummary(recData.profile_crm_summary);
           if (recData.restored > 0) {
-            showToast(`Restored ${recData.restored} saved CRM profile update(s) seamlessly.`, 'info');
+            showToast(`Restored ${recData.restored} saved CRM & qualification update(s) seamlessly.`, 'info');
           }
         }
       }
-      // Also merge fresh server records back into local ledger if newer
+      // Pull server records into browser ledger ONLY when server is strictly newer AND non-destructive
       (serverData.records || []).forEach(srv => {
-        const dk = String(srv.domain_key || srv.domain || `id_${srv.platform_id}`).toLowerCase().replace(/^www\./, '');
+        const dk = String(srv.domain_key || srv.domain || `id_${srv.platform_id}`).toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
         const loc = ledgerMap[dk];
-        if (!loc || ((srv.updated_at || '') >= (loc.updated_at || ''))) {
+        if (!loc) {
           _savePlatformToCrmLedger(srv);
+          return;
+        }
+        const srvTs = (srv.updated_at || '').trim();
+        const locTs = (loc.updated_at || '').trim();
+        if (srvTs && (!locTs || srvTs > locTs)) {
+          const merged = { ...loc, ...srv };
+          _PERSISTENCE_FIELDS.forEach(f => {
+            if (!String(srv[f] || '').trim() && String(loc[f] || '').trim()) {
+              merged[f] = loc[f];
+            }
+          });
+          _savePlatformToCrmLedger(merged);
         }
       });
     }
@@ -8905,10 +9087,12 @@
       if (!badge || !p) return;
       if (p.postgres_connected) {
         badge.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-[10px] font-mono font-semibold text-emerald-900';
-        badge.innerText = 'Cloud DB Sync: PostgreSQL';
+        badge.innerText = 'Cloud DB Sync: PostgreSQL (Permanent)';
+        badge.title = 'Permanent external PostgreSQL storage connected across all team browsers.';
       } else {
-        badge.className = 'px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-[10px] font-mono font-semibold text-sky-900';
-        badge.innerText = 'Auto-Reconcile Sync Active';
+        badge.className = 'px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-[10px] font-mono font-semibold text-amber-900';
+        badge.innerText = 'Browser Auto-Sync (Set DATABASE_URL on Render for Team Cloud DB)';
+        badge.title = 'Local browser storage auto-restores edits across refreshes. Add DATABASE_URL on Render Environment for permanent cross-device PostgreSQL sync.';
       }
     }
 
@@ -8944,19 +9128,26 @@
       await Promise.allSettled(tasks);
     }
 
-    async function executeBulkCrmAction(scope, flagNotSuitable = false) {
+    async function executeBulkCrmAction(scope, quickMode = false) {
       const ids = Array.from(document.querySelectorAll(`.bulk-row-cb-${scope}:checked`)).map(cb => parseInt(cb.value, 10)).filter(Boolean);
       if (!ids.length) return;
       const payload = { platform_ids: ids, mark_checked: true };
-      if (flagNotSuitable) {
+      if (quickMode === true) {
         payload.status = 'not_suitable';
+        payload.qualification_status = 'Not Qualified';
+      } else if (quickMode === 'qualified') {
+        payload.qualification_status = 'Qualified';
       } else {
+        const qual = document.getElementById(`bulk-qual-${scope}`)?.value;
         const owner = document.getElementById(`bulk-owner-${scope}`)?.value;
         const ps = document.getElementById(`bulk-ps-${scope}`)?.value;
+        const benefit = document.getElementById(`bulk-benefit-${scope}`)?.value;
         const intake = document.getElementById(`bulk-intake-${scope}`)?.value;
         const lm = document.getElementById(`bulk-listing-${scope}`)?.value;
+        if (qual) payload.qualification_status = qual;
         if (owner) payload.profile_managed_by = owner;
         if (ps) payload.profile_status = ps;
+        if (benefit) payload.primary_benefit = benefit;
         if (lm) payload.listing_method = lm;
         if (intake === 'ok') { payload.new_registration = false; payload.crm_action_needed = false; }
         else if (intake === 'new_reg') { payload.new_registration = true; payload.crm_action_needed = false; }
@@ -8978,6 +9169,8 @@
         showToast(`Bulk updated ${d.updated_count} platforms across Directory & CRM.`, 'success');
         const selAll = document.getElementById(`select-all-${scope}`);
         if (selAll) selAll.checked = false;
+        document.querySelectorAll(`.bulk-row-cb-${scope}:checked`).forEach(cb => { cb.checked = false; });
+        updateBulkBar(scope);
         await _refreshCrmRoomsAfterSave();
       } catch (err) {
         showToast('Bulk update error: ' + err.message, 'error');
@@ -8991,6 +9184,14 @@
     }
 
     function savePlatformCrmQuick(platformId, payload, sourceRoom = 'presence') {
+      // Optimistically save to browser ledger BEFORE network round-trip so fast refreshes never lose changes
+      const existing = (presenceState.items || []).find(x => Number(x.id) === Number(platformId))
+        || (reviewState.items || []).find(x => Number(x.id) === Number(platformId))
+        || (profilesCrmState.items || []).find(x => Number(x.id) === Number(platformId));
+      if (existing) {
+        const utcNow = new Date().toISOString().slice(0, 19).replace('T', ' ');
+        _syncPlatformToStateAndLedger({ ...existing, ...payload, profile_last_checked: utcNow, reviewed_at: utcNow });
+      }
       const key = String(platformId);
       const prev = _crmMutationChains[key] || Promise.resolve();
       _crmInFlightCount += 1;
@@ -9142,6 +9343,8 @@
     async function savePlatformDetailCrm(closeToast = true) {
       if (!activeDetailPlatform) return;
       const payload = {
+        qualification_status: document.getElementById('detail-crm-qual-status')?.value ?? 'Under Review',
+        qualification_notes: document.getElementById('detail-crm-qual-notes')?.value?.trim() ?? '',
         profile_status: document.getElementById('detail-crm-profile-status')?.value ?? '',
         profile_managed_by: document.getElementById('detail-crm-managed-by')?.value ?? '',
         listing_method: document.getElementById('detail-crm-listing-method')?.value ?? '',
@@ -9153,6 +9356,8 @@
         crm_notes: document.getElementById('detail-crm-notes')?.value?.trim() ?? '',
         mark_checked: true
       };
+      const utcNow = new Date().toISOString().slice(0, 19).replace('T', ' ');
+      _syncPlatformToStateAndLedger({ ...activeDetailPlatform, ...payload, profile_last_checked: utcNow, reviewed_at: utcNow });
       try {
         const res = await fetch(`/api/platforms/${activeDetailPlatform.id}/crm`, {
           method: 'POST',
@@ -9258,9 +9463,11 @@
         await ensureCrmTeamOwners();
         if (seq !== _profilesReqSeq) return;
         const qStr = (profilesCrmState.search || '').trim();
+        const qStatusFilter = profilesCrmState.qualificationStatus || 'all';
         const params = new URLSearchParams({
           has_profile_only: 'true',
           profile_status: profilesCrmState.profileStatus || 'all',
+          qualification_status: qStatusFilter,
           managed_by: profilesCrmState.managedBy || 'all',
           primary_benefit: profilesCrmState.primaryBenefit || 'all',
           listing_method: profilesCrmState.listingMethod || 'all',
@@ -9273,37 +9480,55 @@
           _ts: Date.now()
         });
 
+        const extraParams = new URLSearchParams({
+          search: qStr,
+          global_search: 'true',
+          limit: '60',
+          _ts: String(Date.now())
+        });
+        if (qStatusFilter !== 'all') extraParams.append('qualification_status', qStatusFilter);
+
         const crmFetch = fetch(`/api/platforms?${params.toString()}`, { cache: 'no-store', signal }).then(r => r.json());
-        const extraFetch = qStr
-          ? fetch(`/api/platforms?search=${encodeURIComponent(qStr)}&global_search=true&limit=60&_ts=${Date.now()}`, { cache: 'no-store', signal }).then(r => r.json())
+        const extraFetch = (qStr || qStatusFilter !== 'all')
+          ? fetch(`/api/platforms?${extraParams.toString()}`, { cache: 'no-store', signal }).then(r => r.json())
           : Promise.resolve(null);
 
         const [data, extraData] = await Promise.all([crmFetch, extraFetch]);
         if (seq !== _profilesReqSeq) return;
         if (data.profile_crm_summary) updateCrmBadgesFromSummary(data.profile_crm_summary);
+        renderQualificationFilterStrip('profiles', qStatusFilter, data.profile_crm_summary?.qualification_breakdown);
 
         const list = data.platforms || [];
         profilesCrmState.items = list;
         const cntEl = document.getElementById('profiles-crm-count-label');
 
         const renderExtraDirectoryRows = (extras, bannerText) => `
-            <tr class="bg-amber-50/80"><td colspan="7" class="py-2 px-2.5 text-[11px] font-mono font-bold text-amber-900">${bannerText}</td></tr>
-          ` + extras.map(p => `
+            <tr class="bg-amber-50/80"><td colspan="8" class="py-2 px-2.5 text-[11px] font-mono font-bold text-amber-900">${bannerText}</td></tr>
+          ` + extras.map(p => {
+            const qualSt = (p.qualification_status || 'Under Review').trim();
+            return `
             <tr class="hover:bg-slate-50 align-top">
-              <td class="py-2.5 px-2.5 max-w-[210px]">
+              <td class="py-2.5 px-2"><input type="checkbox" class="bulk-row-cb-profiles rounded border-slate-300 accent-slate-900 cursor-pointer" value="${p.id}" onchange="updateBulkBar('profiles')"></td>
+              <td class="py-2.5 px-2.5 max-w-[205px]">
                 <button onclick="openPlatformDetail(${p.id})" class="font-syne font-bold text-xs text-slate-900 hover:text-blue-700 text-left cursor-pointer">${escapeHtml(p.name)}</button>
                 <div class="text-[11px] font-mono text-slate-500 mt-0.5 truncate">${escapeHtml(p.domain)} · Score ${p.score}</div>
                 <div class="mt-1 text-[10px] font-mono text-indigo-800 truncate">${escapeHtml(p.listing_method || 'Direct programme submission')}</div>
               </td>
-              <td class="py-2.5 px-2.5">
-                <span class="inline-block px-2 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 font-mono text-[10px] font-semibold">Directory (${escapeHtml(p.status || 'in_review')})</span>
+              <td class="py-2.5 px-2.5 space-y-1">
+                <span class="inline-block px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 font-mono text-[10px] font-semibold">Directory (${escapeHtml(p.status || 'in_review')})</span>
+                <select onchange="savePlatformCrmQuick(${p.id}, { qualification_status: this.value }, 'profiles')" class="block w-full max-w-[135px] rounded-md border px-1.5 py-0.5 text-[10px] font-mono cursor-pointer ${getQualificationStyle(qualSt)}" title="Manual Qualification Status">
+                  <option value="Qualified" ${qualSt === 'Qualified' ? 'selected' : ''}>✓ Qualified</option>
+                  <option value="Not Qualified" ${qualSt === 'Not Qualified' ? 'selected' : ''}>✗ Not Qualified</option>
+                  <option value="Under Review" ${qualSt === 'Under Review' ? 'selected' : ''}>⏳ Under Review</option>
+                  <option value="Needs Further Information" ${qualSt === 'Needs Further Information' ? 'selected' : ''}>❓ Needs Further Info</option>
+                </select>
               </td>
               <td class="py-2.5 px-2.5 font-mono text-xs text-slate-500">${escapeHtml(p.profile_managed_by || 'Unassigned')}</td>
               <td class="py-2.5 px-2.5 font-mono text-xs text-slate-500">${p.profile_last_checked ? escapeHtml(formatDateDDMMMYYYY(p.profile_last_checked)) : 'Not set'}</td>
               <td class="py-2.5 px-2.5">
                 <button onclick="savePlatformCrmQuick(${p.id}, { profile_status: 'Live' }, 'profiles')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer whitespace-nowrap">+ Add to CRM (Live)</button>
               </td>
-              <td class="py-2.5 px-2.5 text-[11px] text-slate-600 max-w-[180px]">
+              <td class="py-2.5 px-2.5 text-[11px] text-slate-600 max-w-[175px]">
                 <div class="font-mono text-[10px] text-slate-700 truncate">${escapeHtml(p.primary_benefit || 'Registration Pipeline Hub')}</div>
                 ${p.crm_notes ? `<div class="line-clamp-2 mt-0.5">${escapeHtml(p.crm_notes)}</div>` : ''}
               </td>
@@ -9311,10 +9536,11 @@
                 <button onclick="openPlatformDetail(${p.id})" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold cursor-pointer">Detail</button>
               </td>
             </tr>
-          `).join('');
+          `;}).join('');
 
         const renderCrmRowHtml = (p) => {
           const ps = p.profile_status || '';
+          const qualSt = (p.qualification_status || 'Under Review').trim();
           const owner = (p.profile_managed_by || '').trim();
           const purl = (p.profile_url || '').trim();
           const portalUrl = p.url || `https://${p.domain}`;
@@ -9332,17 +9558,18 @@
 
           return `
             <tr class="hover:bg-slate-50 align-top">
-              <td class="py-2.5 px-2.5 max-w-[210px]">
+              <td class="py-2.5 px-2"><input type="checkbox" class="bulk-row-cb-profiles rounded border-slate-300 accent-slate-900 cursor-pointer" value="${p.id}" onchange="updateBulkBar('profiles')"></td>
+              <td class="py-2.5 px-2.5 max-w-[205px]">
                 <button onclick="openPlatformDetail(${p.id})" class="font-syne font-bold text-xs text-slate-900 hover:text-blue-700 text-left cursor-pointer">${escapeHtml(p.name)}</button>
                 <div class="text-[11px] font-mono text-slate-500 mt-0.5">${escapeHtml(p.domain)} · Score ${p.score}</div>
                 <div class="mt-1.5 flex items-center gap-1 flex-wrap">
-                  <select onchange="savePlatformCrmQuick(${p.id}, { primary_benefit: this.value }, 'profiles')" class="max-w-[175px] rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-slate-700 cursor-pointer" title="Primary Accelerator Listing Benefit">
+                  <select onchange="savePlatformCrmQuick(${p.id}, { primary_benefit: this.value }, 'profiles')" class="max-w-[170px] rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-slate-700 cursor-pointer" title="Primary Accelerator Listing Benefit">
                     <option value="Registration Pipeline Hub" ${p.primary_benefit === 'Registration Pipeline Hub' ? 'selected' : ''}>Registration Pipeline Hub</option>
                     <option value="Founder Prospecting Tool" ${p.primary_benefit === 'Founder Prospecting Tool' ? 'selected' : ''}>Founder Prospecting Tool</option>
                     <option value="Marketing & Brand Reach" ${p.primary_benefit === 'Marketing & Brand Reach' ? 'selected' : ''}>Marketing &amp; Brand Reach</option>
                     <option value="Direct 1-to-1 Engagement" ${p.primary_benefit === 'Direct 1-to-1 Engagement' ? 'selected' : ''}>Direct 1-to-1 Engagement</option>
                   </select>
-                  <select onchange="savePlatformCrmQuick(${p.id}, { listing_method: this.value }, 'profiles')" class="max-w-[175px] rounded-md border border-indigo-200 bg-indigo-50/70 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-indigo-900 cursor-pointer" title="How Eupnea Can Be Listed">
+                  <select onchange="savePlatformCrmQuick(${p.id}, { listing_method: this.value }, 'profiles')" class="max-w-[170px] rounded-md border border-indigo-200 bg-indigo-50/70 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-indigo-900 cursor-pointer" title="How Eupnea Can Be Listed">
                     <option value="Direct programme submission" ${p.listing_method === 'Direct programme submission' ? 'selected' : ''}>Direct programme submission</option>
                     <option value="Email enquiry" ${p.listing_method === 'Email enquiry' ? 'selected' : ''}>Email enquiry</option>
                     <option value="Partnership opportunities" ${p.listing_method === 'Partnership opportunities' ? 'selected' : ''}>Partnership opportunities</option>
@@ -9358,8 +9585,14 @@
                   <a href="${escapeHtml(portalUrl)}" target="_blank" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-mono text-[9px] hover:bg-slate-200">Portal ↗</a>
                 </div>
               </td>
-              <td class="py-2.5 px-2.5">
-                <select onchange="savePlatformCrmQuick(${p.id}, { profile_status: this.value }, 'profiles')" class="rounded-lg border px-2 py-1 text-[11px] font-mono font-semibold cursor-pointer max-w-[130px] ${getProfileStatusStyle(ps)}">
+              <td class="py-2.5 px-2.5 space-y-1.5">
+                <select onchange="savePlatformCrmQuick(${p.id}, { qualification_status: this.value }, 'profiles')" class="block w-full rounded-lg border px-2 py-1 text-[11px] font-mono cursor-pointer max-w-[140px] ${getQualificationStyle(qualSt)}" title="Manual Qualification Status">
+                  <option value="Qualified" ${qualSt === 'Qualified' ? 'selected' : ''}>✓ Qualified</option>
+                  <option value="Not Qualified" ${qualSt === 'Not Qualified' ? 'selected' : ''}>✗ Not Qualified</option>
+                  <option value="Under Review" ${qualSt === 'Under Review' ? 'selected' : ''}>⏳ Under Review</option>
+                  <option value="Needs Further Information" ${qualSt === 'Needs Further Information' ? 'selected' : ''}>❓ Needs Further Info</option>
+                </select>
+                <select onchange="savePlatformCrmQuick(${p.id}, { profile_status: this.value }, 'profiles')" class="block w-full rounded-lg border px-2 py-1 text-[11px] font-mono font-semibold cursor-pointer max-w-[140px] ${getProfileStatusStyle(ps)}" title="Profile Stage">
                   <option value="" ${ps === '' ? 'selected' : ''}>Remove (No Profile)</option>
                   <option value="Created" ${ps === 'Created' ? 'selected' : ''}>Created</option>
                   <option value="Pending Approval" ${ps === 'Pending Approval' ? 'selected' : ''}>Pending Approval</option>
@@ -9386,7 +9619,7 @@
                 </div>
                 ${p.last_registration_at ? `<div class="text-[9px] font-mono text-slate-500 mt-1">Last reg: ${escapeHtml(p.last_registration_at.slice(0, 16))}</div>` : ''}
               </td>
-              <td class="py-2.5 px-2.5 max-w-[175px]">
+              <td class="py-2.5 px-2.5 max-w-[170px]">
                 <div class="flex items-center gap-1.5 mb-1 flex-wrap">
                   <button onclick="savePlatformCrmQuick(${p.id}, { crm_action_needed: ${!actNeeded} }, 'profiles')" class="px-2 py-0.5 rounded border font-mono text-[10px] font-semibold cursor-pointer ${actNeeded ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}">
                     ${actNeeded ? '⚠ Action Needed' : 'Up to Date'}
@@ -9409,28 +9642,39 @@
         const extrasShown = allExtras.slice(0, 50);
 
         if (list.length === 0) {
-          if (!qStr) {
+          if (!qStr && qStatusFilter === 'all') {
             if (cntEl) cntEl.innerText = `0 created profiles (excluded from AI search)`;
-            tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-mono text-xs">No platforms with created profiles match the active filters yet. Set any platform's Profile dropdown to Created, Pending Approval, Live, or Receiving Registrations.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-500 font-mono text-xs">No platforms with created profiles match the active filters yet. Set any platform's Profile dropdown to Created, Pending Approval, Live, or Receiving Registrations.</td></tr>`;
             return;
           }
           if (extrasShown.length === 0) {
-            if (cntEl) cntEl.innerText = `0 matches for "${qStr}"`;
-            tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 font-mono text-xs">No platforms found matching "${escapeHtml(qStr)}" across Created Profiles or full directory.</td></tr>`;
+            if (cntEl) cntEl.innerText = `0 matches`;
+            tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-500 font-mono text-xs">No platforms found matching current filters across Created Profiles or full directory.</td></tr>`;
             return;
           }
-          if (cntEl) cntEl.innerText = `0 in Created Profiles · ${extrasTotalOutside} matching in Directory / Other Stages`;
+          if (cntEl) cntEl.innerText = `0 in Created Profiles · ${extrasTotalOutside} matching in Directory (${qStatusFilter !== 'all' ? qStatusFilter : 'All Stages'})`;
           tbody.innerHTML = renderExtraDirectoryRows(
             extrasShown,
-            `No Created Profiles matched "${escapeHtml(qStr)}", showing top ${extrasShown.length} of ${extrasTotalOutside} matching directory platform(s) — assign a Profile Stage to track them here:`
+            `Showing top ${extrasShown.length} of ${extrasTotalOutside} matching directory platform(s)${qStr ? ` for "${escapeHtml(qStr)}"` : ''}${qStatusFilter !== 'all' ? ` · Qualification: ${escapeHtml(qStatusFilter)}` : ''} — bulk-select or click + Add to CRM:`
           );
           lucide.createIcons();
           return;
         }
 
         if (!qStr) {
-          if (cntEl) cntEl.innerText = `${list.length} created profile${list.length === 1 ? '' : 's'} (excluded from AI search)`;
-          tbody.innerHTML = list.map(renderCrmRowHtml).join('');
+          let rowsHtmlNoQ = list.map(renderCrmRowHtml).join('');
+          if (qStatusFilter !== 'all' && extrasShown.length > 0) {
+            rowsHtmlNoQ += renderExtraDirectoryRows(
+              extrasShown,
+              `Additional Directory Platforms with Qualification "${escapeHtml(qStatusFilter)}" (${extrasShown.length} of ${extrasTotalOutside}) — select multiple to bulk-update:`
+            );
+          }
+          if (cntEl) {
+            cntEl.innerText = (qStatusFilter !== 'all' && extrasShown.length > 0)
+              ? `${list.length} created profile${list.length === 1 ? '' : 's'} · +${extrasTotalOutside} matching in Directory`
+              : `${list.length} created profile${list.length === 1 ? '' : 's'} (excluded from AI search)`;
+          }
+          tbody.innerHTML = rowsHtmlNoQ;
           lucide.createIcons();
           return;
         }
@@ -9451,7 +9695,7 @@
         }
         if (indirectCrm.length > 0) {
           if (directExtras.length > 0) {
-            rowsHtml += `<tr class="bg-slate-50"><td colspan="7" class="py-1.5 px-3 text-[10px] font-mono font-bold text-slate-600">Created Profiles Matching Notes / Benefits / Attributes (${indirectCrm.length})</td></tr>`;
+            rowsHtml += `<tr class="bg-slate-50"><td colspan="8" class="py-1.5 px-3 text-[10px] font-mono font-bold text-slate-600">Created Profiles Matching Notes / Benefits / Attributes (${indirectCrm.length})</td></tr>`;
           }
           rowsHtml += indirectCrm.map(renderCrmRowHtml).join('');
         }
@@ -9472,7 +9716,7 @@
       } catch (err) {
         if (err && err.name === 'AbortError') return;
         console.error('Failed to load Created Profiles CRM:', err);
-        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-rose-600 text-xs">Failed to load Created Profiles CRM.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-rose-600 text-xs">Failed to load Created Profiles CRM.</td></tr>`;
       }
     }
 

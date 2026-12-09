@@ -2,16 +2,16 @@
 Durable CRM & Listing Persistence Engine for Eupnea AI Workplace.
 
 Solves Render Free Tier ephemeral filesystem resets via 3 layers:
-1. Optional PostgreSQL backend (DATABASE_URL -> Neon/Supabase/Render Postgres)
+1. Optional PostgreSQL backend (DATABASE_URL / POSTGRES_URL / SUPABASE_DB_URL -> Neon/Supabase/Render Postgres)
 2. Atomic SQLite WAL checkpoint + local JSON snapshot fallback (crm_durable_state.json)
-3. Timestamp-aware reconcile / export-backup / restore APIs for client & team ledger recovery
+3. Field-level non-destructive reconcile / export-backup / restore APIs for client & team ledger recovery
 """
 
 import os
 import json
 import sqlite3
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 try:
     import psycopg2
@@ -36,6 +36,25 @@ CRM_SYNC_FIELDS = (
     "crm_notes",
     "primary_benefit",
     "listing_method",
+    "qualification_status",
+    "qualification_notes",
+    "reviewed_by",
+    "reviewed_at",
+)
+
+# Text fields that must NEVER be blanked by stale/empty server baseline rows
+NON_DESTRUCTIVE_TEXT_FIELDS = (
+    "profile_status",
+    "profile_managed_by",
+    "profile_url",
+    "submitted_url",
+    "crm_next_action",
+    "crm_notes",
+    "primary_benefit",
+    "listing_method",
+    "qualification_status",
+    "qualification_notes",
+    "reviewed_by",
 )
 
 CUSTOM_PLATFORM_FIELDS = (
@@ -53,11 +72,18 @@ CUSTOM_PLATFORM_FIELDS = (
 )
 
 
+def _utc_now_str() -> str:
+    return datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+
+
 def _get_pg_dsn() -> str:
-    dsn = (os.environ.get("DATABASE_URL") or "").strip()
-    if dsn.startswith("postgres://"):
-        dsn = "postgresql://" + dsn[len("postgres://"):]
-    return dsn
+    for env_name in ("DATABASE_URL", "POSTGRES_URL", "POSTGRESQL_URL", "NEON_DATABASE_URL", "SUPABASE_DB_URL"):
+        dsn = (os.environ.get(env_name) or "").strip()
+        if dsn:
+            if dsn.startswith("postgres://"):
+                dsn = "postgresql://" + dsn[len("postgres://"):]
+            return dsn
+    return ""
 
 
 def is_postgres_enabled() -> bool:
@@ -65,10 +91,11 @@ def is_postgres_enabled() -> bool:
 
 
 def get_persistence_status(db_path: str) -> Dict[str, Any]:
-    snapshot_path = os.path.join(os.path.dirname(db_path), "crm_durable_state.json")
+    snapshot_path = _snapshot_path(db_path)
+    pg_ok = is_postgres_enabled()
     return {
-        "storage_mode": "postgresql+sqlite" if is_postgres_enabled() else "sqlite+durable_reconcile",
-        "postgres_connected": is_postgres_enabled(),
+        "storage_mode": "postgresql+sqlite" if pg_ok else "sqlite+durable_reconcile",
+        "postgres_connected": pg_ok,
         "snapshot_file_exists": os.path.exists(snapshot_path),
     }
 
@@ -167,7 +194,7 @@ def _norm_domain(dom: str, plat_id: int) -> str:
 
 
 def export_crm_snapshot(db_path: str) -> List[Dict[str, Any]]:
-    """Extracts every platform row that has user-managed CRM / listing / intake state."""
+    """Extracts every platform row that has user-managed CRM, listing, qualification, or manual state."""
     conn = sqlite3.connect(db_path, timeout=30.0)
     conn.row_factory = sqlite3.Row
     try:
@@ -188,7 +215,11 @@ def export_crm_snapshot(db_path: str) -> List[Dict[str, Any]]:
                    COALESCE(crm_next_action, '') AS crm_next_action,
                    COALESCE(crm_notes, '') AS crm_notes,
                    COALESCE(primary_benefit, '') AS primary_benefit,
-                   COALESCE(listing_method, '') AS listing_method
+                   COALESCE(listing_method, '') AS listing_method,
+                   COALESCE(qualification_status, '') AS qualification_status,
+                   COALESCE(qualification_notes, '') AS qualification_notes,
+                   COALESCE(reviewed_by, '') AS reviewed_by,
+                   COALESCE(reviewed_at, '') AS reviewed_at
             FROM platforms
             WHERE COALESCE(profile_status, '') != ''
                OR COALESCE(profile_managed_by, '') != ''
@@ -199,6 +230,8 @@ def export_crm_snapshot(db_path: str) -> List[Dict[str, Any]]:
                OR COALESCE(new_registration_count, 0) > 0
                OR COALESCE(crm_action_needed, 0) = 1
                OR COALESCE(submission_mode, '') = 'manual'
+               OR COALESCE(reviewed_at, '') != ''
+               OR COALESCE(qualification_notes, '') != ''
                OR status IN ('approved', 'submitted', 'not_suitable', 'dismissed')
         """).fetchall()
         records = []
@@ -206,7 +239,8 @@ def export_crm_snapshot(db_path: str) -> List[Dict[str, Any]]:
             d = dict(r)
             d["domain_key"] = _norm_domain(d.get("domain", ""), d["id"])
             d["platform_id"] = d["id"]
-            d["updated_at"] = d.get("profile_last_checked") or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            # CRITICAL: Keep empty string when untouched on baseline so baseline rows NEVER look newer than client edits
+            d["updated_at"] = (d.get("reviewed_at") or d.get("profile_last_checked") or "").strip()
             records.append(d)
         return records
     finally:
@@ -216,10 +250,9 @@ def export_crm_snapshot(db_path: str) -> List[Dict[str, Any]]:
 def persist_platform_crm_record(platform_row: Dict[str, Any], db_path: str) -> None:
     """Flushes single platform CRM & custom-added state to local durable JSON snapshot & external PostgreSQL if set."""
     dom_key = _norm_domain(platform_row.get("domain", ""), int(platform_row["id"]))
-    updated_at = platform_row.get("profile_last_checked") or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    updated_at = (platform_row.get("reviewed_at") or platform_row.get("profile_last_checked") or _utc_now_str()).strip()
     payload = {f: platform_row.get(f) for f in (CRM_SYNC_FIELDS + CUSTOM_PLATFORM_FIELDS)}
 
-    # Update local durable snapshot JSON
     snap_file = _snapshot_path(db_path)
     try:
         current: Dict[str, Any] = {}
@@ -241,14 +274,13 @@ def persist_platform_crm_record(platform_row: Dict[str, Any], db_path: str) -> N
     except Exception as e:
         print(f"Snapshot file save notice: {e}")
 
-    # Sync to PostgreSQL if DATABASE_URL is configured
     _upsert_pg_override(dom_key, int(platform_row["id"]), str(platform_row.get("name") or ""), payload, updated_at)
 
 
 def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, also_persist_remote: bool = False) -> Dict[str, int]:
     """
-    Merges saved CRM overrides into SQLite safely (newest or richer state wins; never blanks existing data).
-    Matches either by platform_id OR normalized domain_key.
+    Merges saved CRM & qualification overrides into SQLite cleanly (field-level non-destructive merge:
+    never blanks populated DB fields with empty values, and always fills any DB fields missing from baseline).
     """
     if not overrides:
         return {"restored": 0, "skipped": 0}
@@ -259,7 +291,24 @@ def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, al
     skipped = 0
     try:
         all_rows = conn.execute(
-            "SELECT id, domain, COALESCE(profile_last_checked, '') AS plc, COALESCE(profile_status, '') AS ps, COALESCE(profile_managed_by, '') AS pm FROM platforms"
+            """
+            SELECT id, domain,
+                   COALESCE(status, '') AS status,
+                   COALESCE(submitted_url, '') AS submitted_url,
+                   COALESCE(profile_status, '') AS profile_status,
+                   COALESCE(profile_managed_by, '') AS profile_managed_by,
+                   COALESCE(profile_url, '') AS profile_url,
+                   COALESCE(profile_last_checked, '') AS profile_last_checked,
+                   COALESCE(crm_next_action, '') AS crm_next_action,
+                   COALESCE(crm_notes, '') AS crm_notes,
+                   COALESCE(primary_benefit, '') AS primary_benefit,
+                   COALESCE(listing_method, '') AS listing_method,
+                   COALESCE(qualification_status, '') AS qualification_status,
+                   COALESCE(qualification_notes, '') AS qualification_notes,
+                   COALESCE(reviewed_by, '') AS reviewed_by,
+                   COALESCE(reviewed_at, '') AS reviewed_at
+            FROM platforms
+            """
         ).fetchall()
         by_id = {int(r["id"]): dict(r) for r in all_rows}
         by_dom = {_norm_domain(r["domain"] or "", int(r["id"])): dict(r) for r in all_rows}
@@ -280,7 +329,6 @@ def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, al
                 if dk in by_dom:
                     target = by_dom[dk]
             if target is None:
-                # Re-insert missing manually-added / custom platform if name & domain exist
                 c_name = str(ov.get("name") or "").strip()
                 c_dom = _norm_domain(str(ov.get("domain") or dom_raw or ""), 0)
                 if c_name and c_dom and not c_dom.startswith("id_"):
@@ -295,7 +343,7 @@ def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, al
                         c_ps = str(ov.get("profile_status") or ("Live" if c_stat == "submitted" else ""))
                         c_owner = str(ov.get("profile_managed_by") or "")
                         c_purl = str(ov.get("profile_url") or "")
-                        c_plc = str(ov.get("profile_last_checked") or datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+                        c_plc = str(ov.get("profile_last_checked") or _utc_now_str())
                         c_nreg = 1 if bool(ov.get("new_registration")) else 0
                         c_ncnt = max(0, int(ov.get("new_registration_count") or 0))
                         c_act = 1 if bool(ov.get("crm_action_needed")) else 0
@@ -303,6 +351,10 @@ def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, al
                         c_notes = str(ov.get("crm_notes") or "")
                         c_ben = str(ov.get("primary_benefit") or "Direct 1-to-1 Engagement")
                         c_lm = str(ov.get("listing_method") or "Direct programme submission")
+                        c_qs = str(ov.get("qualification_status") or "Qualified")
+                        c_qnotes = str(ov.get("qualification_notes") or "")
+                        c_rby = str(ov.get("reviewed_by") or c_owner)
+                        c_rat = str(ov.get("reviewed_at") or c_plc)
                         c_utm = f"https://eupnea.co.uk/?utm_source={c_dom.replace('.', '_')}&utm_medium=directory&utm_campaign=accelerator_2026"
                         cur = conn.execute(
                             """
@@ -313,14 +365,15 @@ def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, al
                                 portal_link_ok, portal_http_status, form_link_ok, form_http_status,
                                 is_registration_hub, profile_status, profile_managed_by, profile_url, profile_last_checked,
                                 new_registration, new_registration_count, crm_action_needed, crm_next_action, crm_notes,
-                                primary_benefit, listing_method
-                            ) VALUES (?, ?, ?, ?, ?, ?, 'Restored manually added platform', 'Eupnea UK Accelerator listing', ?, ?, ?, CURRENT_TIMESTAMP, 1, 'manual', CURRENT_TIMESTAMP, 'submittable_directory', ?, 'direct_intake', 1, ?, 1, 200, 1, 200, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                primary_benefit, listing_method, qualification_status, qualification_notes, reviewed_by, reviewed_at
+                            ) VALUES (?, ?, ?, ?, ?, ?, 'Restored manually added platform', 'Eupnea UK Accelerator listing', ?, ?, ?, CURRENT_TIMESTAMP, 1, 'manual', CURRENT_TIMESTAMP, 'submittable_directory', ?, 'direct_intake', 1, ?, 1, 200, 1, 200, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                             """,
                             (
                                 c_name, c_cat, c_url, c_dom, c_furl, c_score, c_utm,
                                 str(ov.get("submitted_url") or c_url), c_stat, c_tier, c_hl,
                                 int(ov.get("is_registration_hub") or 0), c_ps, c_owner, c_purl, c_plc,
                                 c_nreg, c_ncnt, c_act, c_next, c_notes, c_ben, c_lm,
+                                c_qs, c_qnotes, c_rby, c_rat,
                             ),
                         )
                         new_row = dict(conn.execute("SELECT * FROM platforms WHERE id = ?", (cur.lastrowid,)).fetchone())
@@ -336,28 +389,38 @@ def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, al
                 continue
 
             tid = int(target["id"])
-            ov_ts = str(ov.get("updated_at") or ov.get("profile_last_checked") or "")
-            cur_ts = str(target.get("plc") or "")
-            cur_is_empty = not (target.get("ps") or "").strip() and not (target.get("pm") or "").strip()
-
-            # Only overwrite if local DB row is blank/older or override has newer timestamp
-            if not cur_is_empty and cur_ts and ov_ts and cur_ts > ov_ts:
-                skipped += 1
-                continue
+            ov_ts = str(ov.get("updated_at") or ov.get("reviewed_at") or ov.get("profile_last_checked") or "").strip()
+            cur_ts = str(target.get("reviewed_at") or target.get("profile_last_checked") or "").strip()
+            ov_is_newer = bool(ov_ts and (not cur_ts or ov_ts >= cur_ts))
 
             set_cols = []
             set_vals: List[Any] = []
             for field in CRM_SYNC_FIELDS:
-                if field in ov and ov[field] is not None:
-                    val = ov[field]
-                    if field in ("new_registration", "crm_action_needed"):
-                        val = 1 if bool(val) else 0
-                    elif field == "new_registration_count":
-                        val = max(0, int(val or 0))
+                if field not in ov or ov[field] is None:
+                    continue
+                val = ov[field]
+                if field in ("new_registration", "crm_action_needed"):
+                    val_int = 1 if bool(val) else 0
+                    if ov_is_newer or (val_int == 1 and int(target.get(field) or 0) == 0):
+                        set_cols.append(f"{field} = ?")
+                        set_vals.append(val_int)
+                elif field == "new_registration_count":
+                    val_int = max(0, int(val or 0))
+                    if ov_is_newer or val_int > int(target.get(field) or 0):
+                        set_cols.append(f"{field} = ?")
+                        set_vals.append(val_int)
+                else:
+                    val_str = str(val).strip()
+                    cur_str = str(target.get(field) or "").strip()
+                    if field in NON_DESTRUCTIVE_TEXT_FIELDS:
+                        # Fill missing field OR overwrite only if incoming value is non-empty AND newer (or baseline empty)
+                        if (val_str and not cur_str) or (val_str and ov_is_newer and val_str != cur_str):
+                            set_cols.append(f"{field} = ?")
+                            set_vals.append(val_str)
                     else:
-                        val = str(val)
-                    set_cols.append(f"{field} = ?")
-                    set_vals.append(val)
+                        if val_str and (not cur_str or (ov_is_newer and val_str != cur_str)):
+                            set_cols.append(f"{field} = ?")
+                            set_vals.append(val_str)
 
             if not set_cols:
                 skipped += 1
@@ -365,10 +428,11 @@ def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, al
 
             set_vals.append(tid)
             conn.execute(f"UPDATE platforms SET {', '.join(set_cols)} WHERE id = ?", set_vals)
+            row_after = dict(conn.execute("SELECT * FROM platforms WHERE id = ?", (tid,)).fetchone())
+            by_id[tid] = row_after
             restored += 1
 
             if also_persist_remote:
-                row_after = dict(conn.execute("SELECT * FROM platforms WHERE id = ?", (tid,)).fetchone())
                 persist_platform_crm_record(row_after, db_path)
 
         checkpoint_sqlite(conn)

@@ -127,6 +127,10 @@ def ensure_platform_columns():
         ("crm_notes", "TEXT DEFAULT ''"),
         ("primary_benefit", "TEXT DEFAULT ''"),
         ("listing_method", "TEXT DEFAULT ''"),
+        ("qualification_status", "TEXT DEFAULT ''"),
+        ("qualification_notes", "TEXT DEFAULT ''"),
+        ("reviewed_by", "TEXT DEFAULT ''"),
+        ("reviewed_at", "TIMESTAMP"),
     ]
     for col, ddl in additions:
         if col not in existing:
@@ -145,6 +149,21 @@ def ensure_platform_columns():
             WHERE status = 'submitted' AND COALESCE(profile_status, '') = ''
             """
         )
+    # One-time non-destructive backfill of qualification_status where blank
+    c.execute(
+        """
+        UPDATE platforms
+        SET qualification_status = CASE
+            WHEN status IN ('submitted', 'approved')
+                 OR COALESCE(profile_status, '') IN ('Created', 'Pending Approval', 'Live', 'Receiving Registrations')
+                THEN 'Qualified'
+            WHEN status IN ('unqualified', 'not_suitable', 'dismissed')
+                THEN 'Not Qualified'
+            ELSE 'Under Review'
+        END
+        WHERE COALESCE(qualification_status, '') = ''
+        """
+    )
     # Backfill primary_benefit and listing_method on records cleanly
     unclassified = c.execute(
         """
@@ -178,6 +197,7 @@ except Exception as _col_init_err:
 
 
 PROFILE_STATUS_VALUES = ("Created", "Pending Approval", "Live", "Receiving Registrations")
+QUALIFICATION_STATUS_VALUES = ("Qualified", "Not Qualified", "Under Review", "Needs Further Information")
 DEFAULT_CRM_TEAM_NAMES = [
     "Panagiotis Dimitrelis",
     "Aadarsh Singh Raghav",
@@ -200,11 +220,16 @@ def _compute_profile_crm_summary(c) -> Dict[str, Any]:
                COALESCE(new_registration_count, 0) AS new_reg_cnt,
                COALESCE(crm_action_needed, 0) AS act_needed,
                COALESCE(primary_benefit, '') AS primary_benefit,
-               COALESCE(listing_method, '') AS listing_method
+               COALESCE(listing_method, '') AS listing_method,
+               COALESCE(qualification_status, '') AS qual_status
         FROM platforms
         """
     ).fetchall()
     created_any = [r for r in rows if r["ps"] in PROFILE_STATUS_VALUES]
+    q_cnt = sum(1 for r in rows if r["qual_status"] == "Qualified")
+    nq_cnt = sum(1 for r in rows if r["qual_status"] == "Not Qualified")
+    ur_cnt = sum(1 for r in rows if r["qual_status"] == "Under Review")
+    nfi_cnt = sum(1 for r in rows if r["qual_status"] == "Needs Further Information")
     return {
         "created_profiles_total": len(created_any),
         "created_count": sum(1 for r in created_any if r["ps"] == "Created"),
@@ -217,6 +242,14 @@ def _compute_profile_crm_summary(c) -> Dict[str, Any]:
         "new_registrations_total_count": sum(int(r["new_reg_cnt"] or 0) for r in rows),
         "action_needed_count": sum(1 for r in rows if r["act_needed"] == 1),
         "persistence": crm_persist.get_persistence_status(DB_PATH),
+        "qualification_breakdown": {
+            "qualified": q_cnt,
+            "not_qualified": nq_cnt,
+            "under_review": ur_cnt,
+            "needs_info": nfi_cnt,
+            "pending_total": ur_cnt + nfi_cnt,
+            "total": len(rows),
+        },
         "benefit_breakdown": {
             "registration_pipeline_hub": sum(1 for r in rows if r["primary_benefit"] == "Registration Pipeline Hub"),
             "founder_prospecting_tool": sum(1 for r in rows if r["primary_benefit"] == "Founder Prospecting Tool"),
@@ -289,6 +322,9 @@ class PlatformCRMUpdateRequest(BaseModel):
     crm_notes: Optional[str] = None
     primary_benefit: Optional[str] = None
     listing_method: Optional[str] = None
+    qualification_status: Optional[str] = None
+    qualification_notes: Optional[str] = None
+    reviewed_by: Optional[str] = None
     mark_checked: Optional[bool] = True
 
 class AddManualPlatformRequest(BaseModel):
@@ -300,6 +336,9 @@ class AddManualPlatformRequest(BaseModel):
     status: Optional[str] = "in_review"
     high_level_category: Optional[str] = "Direct Startup Engagement & Intake"
     listing_method: Optional[str] = None
+    qualification_status: Optional[str] = "Qualified"
+    profile_managed_by: Optional[str] = ""
+    qualification_notes: Optional[str] = ""
 
 class SearchSettingsRequest(BaseModel):
     phrases: List[str]
@@ -888,6 +927,7 @@ def get_platforms(
     action_needed_only: bool = Query(False),
     primary_benefit: Optional[str] = Query(None),
     listing_method: Optional[str] = Query(None),
+    qualification_status: Optional[str] = Query(None),
     global_search: bool = Query(False),
     page: int = Query(1, ge=1),
     limit: int = Query(25, ge=1, le=500)
@@ -912,6 +952,7 @@ def get_platforms(
     if hasattr(action_needed_only, "default"): action_needed_only = bool(action_needed_only.default)
     if hasattr(primary_benefit, "default"): primary_benefit = primary_benefit.default
     if hasattr(listing_method, "default"): listing_method = listing_method.default
+    if hasattr(qualification_status, "default"): qualification_status = qualification_status.default
     if hasattr(global_search, "default"): global_search = bool(global_search.default)
     if hasattr(page, "default"): page = page.default or 1
     if hasattr(limit, "default"): limit = limit.default or 25
@@ -1041,10 +1082,24 @@ def get_platforms(
         query_parts.append("COALESCE(listing_method, '') = ?")
         params.append(listing_method.strip())
 
+    if qualification_status and qualification_status != "all":
+        if qualification_status == "pending":
+            query_parts.append("COALESCE(qualification_status, '') IN ('Under Review', 'Needs Further Information')")
+        else:
+            query_parts.append("COALESCE(qualification_status, '') = ?")
+            params.append(qualification_status.strip())
+
     if search and global_search:
-        # Global search bypasses status/tier/score/category narrowing so EVERY platform in DB is findable
+        # Global search bypasses status/tier/score/category narrowing so EVERY existing & manually-added platform is findable,
+        # while honoring explicit qualification_status filter when combined with search
         query_parts = ["1=1"]
         params = []
+        if qualification_status and qualification_status != "all":
+            if qualification_status == "pending":
+                query_parts.append("COALESCE(qualification_status, '') IN ('Under Review', 'Needs Further Information')")
+            else:
+                query_parts.append("COALESCE(qualification_status, '') = ?")
+                params.append(qualification_status.strip())
 
     rel_sql = ""
     rel_params: List[Any] = []
@@ -1059,7 +1114,7 @@ def get_platforms(
         cleaned_url_q = cleaned_url_q.rstrip("/")
         host_q = cleaned_url_q.split("/")[0].strip() if cleaned_url_q else raw_l
 
-        tokens = [t.strip() for t in raw_q.replace("/", " ").split() if t.strip()]
+        tokens = [t.strip() for t in raw_q.replace("/", " ").replace("-", " ").split() if t.strip()]
         if not tokens:
             tokens = [raw_q]
 
@@ -1085,10 +1140,11 @@ def get_platforms(
                 "OR LOWER(COALESCE(draft_pitch, '')) LIKE ? OR LOWER(COALESCE(profile_managed_by, '')) LIKE ? "
                 "OR LOWER(COALESCE(profile_status, '')) LIKE ? OR LOWER(COALESCE(listing_method, '')) LIKE ? "
                 "OR LOWER(COALESCE(primary_benefit, '')) LIKE ? OR LOWER(COALESCE(crm_next_action, '')) LIKE ? "
-                "OR LOWER(COALESCE(crm_notes, '')) LIKE ? OR LOWER(COALESCE(submission_mode, '')) LIKE ?"
+                "OR LOWER(COALESCE(crm_notes, '')) LIKE ? OR LOWER(COALESCE(submission_mode, '')) LIKE ? "
+                "OR LOWER(COALESCE(qualification_status, '')) LIKE ? OR LOWER(COALESCE(qualification_notes, '')) LIKE ?"
                 ")"
             )
-            per_token_params.extend([sp] * 16)
+            per_token_params.extend([sp] * 18)
 
         if not tok_cleans:
             tok_cleans = [raw_l]
@@ -1227,7 +1283,11 @@ def get_platforms(
                COALESCE(crm_next_action, '') AS crm_next_action,
                COALESCE(crm_notes, '') AS crm_notes,
                COALESCE(primary_benefit, '') AS primary_benefit,
-               COALESCE(listing_method, '') AS listing_method
+               COALESCE(listing_method, '') AS listing_method,
+               COALESCE(qualification_status, '') AS qualification_status,
+               COALESCE(qualification_notes, '') AS qualification_notes,
+               COALESCE(reviewed_by, '') AS reviewed_by,
+               reviewed_at
         FROM platforms
         WHERE {where_clause}
         {order_sql}
@@ -1516,6 +1576,10 @@ def add_platform_manual(req: AddManualPlatformRequest):
     criteria_json = json.dumps(score_eval.get("criteria_breakdown") or [])
     manual_benefit = pse.classify_platform_benefit({"name": req.name.strip(), "domain": clean_domain, "category": req.category, "high_level_category": hl_cat, "tier": final_tier, "is_registration_hub": is_reg_hub})["primary_benefit"]
     manual_lm = req.listing_method if (req.listing_method in pse.LISTING_METHOD_VALUES) else pse.classify_listing_method({"name": req.name.strip(), "domain": clean_domain, "category": req.category, "high_level_category": hl_cat, "tier": final_tier, "is_registration_hub": is_reg_hub, "form_url": healed_form, "form_link_ok": 1})
+    qual_target = req.qualification_status if (req.qualification_status in QUALIFICATION_STATUS_VALUES) else ("Qualified" if status_target in ("submitted", "approved") else "Under Review")
+    owner_target = (req.profile_managed_by or "").strip()
+    qual_notes_target = (req.qualification_notes or "").strip()
+    now_utc = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
 
     existing = c.execute(
         "SELECT * FROM platforms WHERE LOWER(REPLACE(domain, 'www.', '')) = ? OR LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1",
@@ -1526,16 +1590,19 @@ def add_platform_manual(req: AddManualPlatformRequest):
         ex_id = ex_dict["id"]
         next_ps = (ex_dict.get("profile_status") or "").strip() or (profile_status_target or "Live")
         next_purl = (ex_dict.get("profile_url") or "").strip() or (req.submitted_url or healed_url)
+        next_owner = (ex_dict.get("profile_managed_by") or "").strip() or owner_target
+        next_qnotes = (ex_dict.get("qualification_notes") or "").strip() or qual_notes_target
         c.execute(
             """
             UPDATE platforms
             SET status = ?, profile_status = ?, profile_url = ?, submitted_url = CASE WHEN COALESCE(submitted_url, '') = '' THEN ? ELSE submitted_url END,
-                is_core_target = 1, score = MAX(COALESCE(score, 0), ?), profile_last_checked = CURRENT_TIMESTAMP,
+                profile_managed_by = ?, is_core_target = 1, score = MAX(COALESCE(score, 0), ?), profile_last_checked = ?,
+                qualification_status = ?, qualification_notes = ?, reviewed_at = ?,
                 primary_benefit = CASE WHEN COALESCE(primary_benefit, '') = '' THEN ? ELSE primary_benefit END,
                 listing_method = CASE WHEN COALESCE(listing_method, '') = '' THEN ? ELSE listing_method END
             WHERE id = ?
             """,
-            (status_target, next_ps, next_purl, req.submitted_url or healed_url, final_score, manual_benefit, manual_lm, ex_id),
+            (status_target, next_ps, next_purl, req.submitted_url or healed_url, next_owner, final_score, now_utc, qual_target, next_qnotes, now_utc, manual_benefit, manual_lm, ex_id),
         )
         crm_persist.checkpoint_sqlite(conn)
         updated_row = dict(c.execute("SELECT * FROM platforms WHERE id = ?", (ex_id,)).fetchone())
@@ -1546,7 +1613,7 @@ def add_platform_manual(req: AddManualPlatformRequest):
             "id": ex_id,
             "score": updated_row["score"],
             "platform": updated_row,
-            "message": f"'{updated_row['name']}' matched existing entry and is now Active / Submitted ({next_ps}) & searchable across Directory & CRM.",
+            "message": f"'{updated_row['name']}' matched existing entry and is now Active / {qual_target} ({next_ps}) & searchable across Directory & CRM.",
         }
 
     try:
@@ -1562,22 +1629,24 @@ def add_platform_manual(req: AddManualPlatformRequest):
                 category_type, tier, intake_type, is_core_target, high_level_category,
                 portal_link_ok, portal_http_status, form_link_ok, form_http_status, link_error, link_checked_at,
                 is_registration_hub, criteria_breakdown, primary_benefit, listing_method,
-                profile_status, profile_url, profile_last_checked
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 1, 'manual', CURRENT_TIMESTAMP, 'submittable_directory', ?, 'direct_intake', 1, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                profile_status, profile_managed_by, profile_url, profile_last_checked,
+                qualification_status, qualification_notes, reviewed_by, reviewed_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 1, 'manual', CURRENT_TIMESTAMP, 'submittable_directory', ?, 'direct_intake', 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             req.name.strip(), req.category, healed_url, clean_domain, healed_form,
             final_score, reasons,
             pitch, tracking_url, req.submitted_url or healed_url,
             status_target, final_tier, hl_cat,
-            p_ok, p_code, f_ok, f_code, l_err, is_reg_hub, criteria_json, manual_benefit, manual_lm,
-            profile_status_target, req.submitted_url or healed_url
+            p_ok, p_code, f_ok, f_code, l_err, now_utc, is_reg_hub, criteria_json, manual_benefit, manual_lm,
+            profile_status_target, owner_target, req.submitted_url or healed_url, now_utc,
+            qual_target, qual_notes_target, owner_target, now_utc
         ))
         crm_persist.checkpoint_sqlite(conn)
         new_id = c.lastrowid
         created_row = dict(c.execute("SELECT * FROM platforms WHERE id = ?", (new_id,)).fetchone())
         conn.close()
         crm_persist.persist_platform_crm_record(created_row, DB_PATH)
-        return {"status": "success", "id": new_id, "score": final_score, "tier": final_tier, "is_registration_hub": bool(is_reg_hub), "form_link_ok": f_ok, "portal_link_ok": p_ok, "platform": created_row, "message": f"Platform '{req.name}' added & marked Submitted ({final_score}/100) and synced across Directory & CRM."}
+        return {"status": "success", "id": new_id, "score": final_score, "tier": final_tier, "is_registration_hub": bool(is_reg_hub), "form_link_ok": f_ok, "portal_link_ok": p_ok, "platform": created_row, "message": f"Platform '{req.name}' added & marked {qual_target} ({final_score}/100) and synced across Directory & CRM."}
     except sqlite3.IntegrityError:
         conn.close()
         raise HTTPException(
@@ -1593,8 +1662,13 @@ def edit_platform_score(platform_id: int, req: EditScoreRequest):
         "UPDATE platforms SET score = ?, score_reasons = score_reasons || ' | [Adjusted]: ' || ? WHERE id = ?",
         (req.score, req.reason or "Score manually refined by team", platform_id)
     )
-    conn.commit()
+    crm_persist.checkpoint_sqlite(conn)
+    updated_row = c.execute("SELECT * FROM platforms WHERE id = ?", (platform_id,)).fetchone()
     conn.close()
+    if updated_row:
+        updated_dict = dict(updated_row)
+        crm_persist.persist_platform_crm_record(updated_dict, DB_PATH)
+        return {"status": "success", "score": req.score, "platform": updated_dict}
     return {"status": "success", "score": req.score}
 
 @app.post("/api/platforms/{platform_id}/status")
@@ -1606,31 +1680,42 @@ def update_platform_status(platform_id: int, req: StatusUpdateRequest):
     conn = get_db()
     c = conn.cursor()
     target_status = "in_review" if req.status == "ready_to_submit" else req.status
+    now_utc = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
 
     if req.status == "submitted":
         c.execute("""
             UPDATE platforms 
             SET status = 'submitted', 
                 submitted_url = ?, 
-                submitted_at = CURRENT_TIMESTAMP,
+                submitted_at = ?,
                 visit_count = COALESCE(visit_count, 0),
                 profile_status = CASE WHEN COALESCE(profile_status, '') = '' THEN 'Live' ELSE profile_status END,
                 profile_url = CASE WHEN COALESCE(profile_url, '') = '' THEN ? ELSE profile_url END,
-                profile_last_checked = CURRENT_TIMESTAMP
+                qualification_status = CASE WHEN COALESCE(qualification_status, '') IN ('', 'Under Review') THEN 'Qualified' ELSE qualification_status END,
+                profile_last_checked = ?,
+                reviewed_at = ?
             WHERE id = ?
-        """, (req.submitted_url or "", req.submitted_url or "", platform_id))
+        """, (req.submitted_url or "", now_utc, req.submitted_url or "", now_utc, now_utc, platform_id))
     elif req.status == "undo_submit":
         target_status = "approved"
-        c.execute("UPDATE platforms SET status = 'approved', submitted_url = '' WHERE id = ?", (platform_id,))
+        c.execute("UPDATE platforms SET status = 'approved', submitted_url = '', reviewed_at = ? WHERE id = ?", (now_utc, platform_id))
     else:
-        c.execute("UPDATE platforms SET status = ? WHERE id = ?", (target_status, platform_id))
+        mapped_qual = "Qualified" if target_status == "approved" else ("Not Qualified" if target_status in ("not_suitable", "unqualified", "dismissed") else None)
+        if mapped_qual:
+            c.execute(
+                "UPDATE platforms SET status = ?, qualification_status = ?, reviewed_at = ? WHERE id = ?",
+                (target_status, mapped_qual, now_utc, platform_id),
+            )
+        else:
+            c.execute("UPDATE platforms SET status = ?, reviewed_at = ? WHERE id = ?", (target_status, now_utc, platform_id))
     
     crm_persist.checkpoint_sqlite(conn)
     updated_row = c.execute("SELECT * FROM platforms WHERE id = ?", (platform_id,)).fetchone()
     conn.close()
-    if updated_row:
-        crm_persist.persist_platform_crm_record(dict(updated_row), DB_PATH)
-    return {"status": "success", "status_updated": target_status}
+    updated_dict = dict(updated_row) if updated_row else None
+    if updated_dict:
+        crm_persist.persist_platform_crm_record(updated_dict, DB_PATH)
+    return {"status": "success", "status_updated": target_status, "platform": updated_dict}
 
 
 @app.get("/api/crm/team-owners")
@@ -1658,13 +1743,13 @@ def get_crm_team_owners():
 
 @app.post("/api/platforms/crm/bulk")
 def bulk_update_platform_crm(req: Dict[str, Any]):
-    """Bulk updates CRM fields (profile_status, profile_managed_by, listing_method, primary_benefit, intake status, status) for selected platform IDs."""
+    """Bulk updates CRM & qualification fields for multiple selected platform IDs."""
     ids = [int(x) for x in (req.get("platform_ids") or []) if str(x).isdigit()]
     if not ids:
         raise HTTPException(status_code=400, detail="No platform IDs selected.")
 
     ps = req.get("profile_status")
-    if ps is not None and ps != "" and ps not in PROFILE_STATUS_VALUES:
+    if ps is not None and ps != "" and ps != "__clear__" and ps not in PROFILE_STATUS_VALUES:
         raise HTTPException(status_code=400, detail=f"Invalid profile_status: {ps}")
 
     lm = req.get("listing_method")
@@ -1675,12 +1760,18 @@ def bulk_update_platform_crm(req: Dict[str, Any]):
     if pb is not None and pb != "" and pb not in pse.STRATEGIC_BENEFIT_TYPES:
         raise HTTPException(status_code=400, detail=f"Invalid primary_benefit: {pb}")
 
+    qs = req.get("qualification_status")
+    if qs is not None and qs != "" and qs not in QUALIFICATION_STATUS_VALUES:
+        raise HTTPException(status_code=400, detail=f"Invalid qualification_status: {qs}")
+
     owner = req.get("profile_managed_by")
+    qnotes = req.get("qualification_notes")
+    rby = req.get("reviewed_by")
     new_reg = req.get("new_registration")
     act_needed = req.get("crm_action_needed")
     plat_status = req.get("status")
     mark_checked = req.get("mark_checked", True)
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
 
     conn = get_db()
     c = conn.cursor()
@@ -1691,22 +1782,28 @@ def bulk_update_platform_crm(req: Dict[str, Any]):
         if not row:
             continue
         curr = dict(row)
-        set_ps = curr.get("profile_status") or "" if ps is None else str(ps).strip()
-        set_owner = curr.get("profile_managed_by") or "" if owner is None else str(owner).strip()
+        set_ps = curr.get("profile_status") or "" if ps is None else ("" if ps == "__clear__" else str(ps).strip())
+        set_owner = curr.get("profile_managed_by") or "" if owner is None else ("" if owner == "__clear__" else str(owner).strip())
         set_lm = curr.get("listing_method") or pse.classify_listing_method(curr) if lm is None else str(lm).strip()
         set_pb = curr.get("primary_benefit") or pse.classify_platform_benefit(curr)["primary_benefit"] if pb is None else str(pb).strip()
         set_reg = int(curr.get("new_registration") or 0) if new_reg is None else (1 if new_reg else 0)
         set_act = int(curr.get("crm_action_needed") or 0) if act_needed is None else (1 if act_needed else 0)
         set_status = curr.get("status") if not plat_status else str(plat_status).strip()
-        set_tier = "rejected" if set_status == "not_suitable" else curr.get("tier")
+        set_tier = "rejected" if set_status in ("not_suitable", "unqualified") else curr.get("tier")
+        set_qs = (curr.get("qualification_status") or "Under Review") if not qs else str(qs).strip()
+        if not qs and set_status in ("not_suitable", "unqualified", "dismissed"):
+            set_qs = "Not Qualified"
+        set_qnotes = (curr.get("qualification_notes") or "") if qnotes is None else str(qnotes).strip()
+        set_rby = (curr.get("reviewed_by") or set_owner or "") if rby is None else str(rby).strip()
         set_checked = now_str if mark_checked else (curr.get("profile_last_checked") or now_str)
         c.execute(
             """UPDATE platforms
                SET profile_status = ?, profile_managed_by = ?, new_registration = ?,
                    crm_action_needed = ?, status = ?, tier = ?, profile_last_checked = ?,
-                   listing_method = ?, primary_benefit = ?
+                   listing_method = ?, primary_benefit = ?,
+                   qualification_status = ?, qualification_notes = ?, reviewed_by = ?, reviewed_at = ?
                WHERE id = ?""",
-            (set_ps, set_owner, set_reg, set_act, set_status, set_tier, set_checked, set_lm, set_pb, pid),
+            (set_ps, set_owner, set_reg, set_act, set_status, set_tier, set_checked, set_lm, set_pb, set_qs, set_qnotes, set_rby, now_str, pid),
         )
         updated += 1
         fresh = dict(c.execute("SELECT * FROM platforms WHERE id = ?", (pid,)).fetchone())
@@ -1721,11 +1818,13 @@ def bulk_update_platform_crm(req: Dict[str, Any]):
 
 @app.post("/api/platforms/{platform_id}/crm")
 def update_platform_crm(platform_id: int, req: PlatformCRMUpdateRequest):
-    """Updates Platform CRM fields, Listing Method, Strategic Benefit & durably persists them."""
+    """Updates Platform CRM fields, Manual Qualification Status, Listing Method, Strategic Benefit & durably persists them."""
     if req.profile_status is not None and req.profile_status != "" and req.profile_status not in PROFILE_STATUS_VALUES:
         raise HTTPException(status_code=400, detail=f"Invalid profile_status. Choose one of {PROFILE_STATUS_VALUES} or empty.")
     if req.listing_method is not None and req.listing_method != "" and req.listing_method not in pse.LISTING_METHOD_VALUES:
         raise HTTPException(status_code=400, detail=f"Invalid listing_method. Choose one of {pse.LISTING_METHOD_VALUES}.")
+    if req.qualification_status is not None and req.qualification_status != "" and req.qualification_status not in QUALIFICATION_STATUS_VALUES:
+        raise HTTPException(status_code=400, detail=f"Invalid qualification_status. Choose one of {QUALIFICATION_STATUS_VALUES}.")
 
     conn = get_db()
     c = conn.cursor()
@@ -1735,7 +1834,7 @@ def update_platform_crm(platform_id: int, req: PlatformCRMUpdateRequest):
         raise HTTPException(status_code=404, detail="Platform not found.")
 
     curr = dict(row)
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
 
     new_ps = curr.get("profile_status") or "" if req.profile_status is None else req.profile_status.strip()
     new_owner = curr.get("profile_managed_by") or "" if req.profile_managed_by is None else req.profile_managed_by.strip()
@@ -1774,6 +1873,10 @@ def update_platform_crm(platform_id: int, req: PlatformCRMUpdateRequest):
     if not listing_method_val:
         listing_method_val = pse.classify_listing_method(curr)
 
+    qual_status_val = (curr.get("qualification_status") or "Under Review").strip() if req.qualification_status is None else (req.qualification_status.strip() or "Under Review")
+    qual_notes_val = (curr.get("qualification_notes") or "").strip() if req.qualification_notes is None else req.qualification_notes.strip()
+    reviewed_by_val = (curr.get("reviewed_by") or new_owner or "").strip() if req.reviewed_by is None else req.reviewed_by.strip()
+
     last_checked_val = now_str if (req.mark_checked is not False) else (curr.get("profile_last_checked") or now_str)
 
     c.execute(
@@ -1790,7 +1893,11 @@ def update_platform_crm(platform_id: int, req: PlatformCRMUpdateRequest):
             crm_next_action = ?,
             crm_notes = ?,
             primary_benefit = ?,
-            listing_method = ?
+            listing_method = ?,
+            qualification_status = ?,
+            qualification_notes = ?,
+            reviewed_by = ?,
+            reviewed_at = ?
         WHERE id = ?
         """,
         (
@@ -1806,6 +1913,10 @@ def update_platform_crm(platform_id: int, req: PlatformCRMUpdateRequest):
             notes_val,
             benefit_val,
             listing_method_val,
+            qual_status_val,
+            qual_notes_val,
+            reviewed_by_val,
+            now_str,
             platform_id,
         ),
     )

@@ -623,6 +623,77 @@ STRATEGIC_BENEFIT_TYPES = (
     "Direct 1-to-1 Engagement",
 )
 
+LISTING_METHOD_VALUES = (
+    "Direct programme submission",
+    "Email enquiry",
+    "Partnership opportunities",
+    "Ecosystem/network membership",
+    "Manual or curated listing requests",
+)
+
+
+def classify_listing_method(platform: Dict[str, Any]) -> str:
+    """
+    Classifies how Eupnea can get its UK Market Entry Accelerator Programme listed on a platform:
+    1. Direct programme submission
+    2. Email enquiry
+    3. Partnership opportunities
+    4. Ecosystem/network membership
+    5. Manual or curated listing requests
+    """
+    explicit = (platform.get("listing_method") or "").strip()
+    if explicit in LISTING_METHOD_VALUES:
+        return explicit
+
+    hl = (platform.get("high_level_category") or "").lower()
+    cat = (platform.get("category") or "").lower()
+    dom = (platform.get("domain") or "").lower().strip()
+    name_low = (platform.get("name") or "").lower()
+    form_url = (platform.get("form_url") or "").lower().strip()
+    form_ok = bool(platform.get("form_link_ok", 1))
+    is_hub = bool(platform.get("is_registration_hub"))
+    tier = (platform.get("tier") or "").lower().strip()
+    features = (platform.get("intake_features") or "").lower()
+    text = f"{hl} {cat} {dom} {name_low} {features}"
+
+    # 1. Direct programme submission portals
+    if is_hub or tier == "tier_1" or (
+        form_url
+        and form_ok
+        and (
+            "direct startup" in hl
+            or any(k in form_url for k in ("apply", "submit", "program", "programme", "cohort", "add-accelerator", "register"))
+            or any(d in dom for d in ("f6s.com", "gust.com", "dealum.com", "vc4a.com", "younoodle.com", "openvc.app", "incubatorlist", "roundfunded"))
+        )
+    ):
+        return "Direct programme submission"
+
+    # 2. Partnership opportunities (Investor Match, SmartMatch, Universities, Corporate Partners)
+    if (
+        "investor" in hl
+        or "smartmatch" in hl
+        or any(k in f"{cat} {dom} {name_low} {features}" for k in ("partner", "partnership", "investor", "syndicate", "university", "ac.uk", ".edu", "campus", "co-invest", "venture studio", "corporate", "smartmatch"))
+    ):
+        return "Partnership opportunities"
+
+    # 3. Ecosystem/network membership (Regional Chambers, Clusters, Associations, Ecosystem Networks)
+    if (
+        "regional chamber" in hl
+        or any(k in f"{cat} {dom} {name_low} {features}" for k in ("chamber", "cluster", "ecosystem", "network", "association", "alliance", "community", "membership", "council"))
+    ):
+        return "Ecosystem/network membership"
+
+    # 4. Manual or curated listing requests (rankings, databases, curated lists without direct form)
+    if (
+        "review" in hl
+        or "ranking" in hl
+        or any(k in text for k in ("ranking", "review", "beauhurst", "dealroom", "crunchbase", "pitchbook", "database", "curated"))
+    ):
+        return "Manual or curated listing requests"
+
+    # 5. Email enquiry (media/press or no self-service submission form available)
+    return "Email enquiry"
+
 
 def classify_platform_benefit(platform: Dict[str, Any]) -> Dict[str, str]:
     """

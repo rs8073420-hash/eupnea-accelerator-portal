@@ -55,6 +55,7 @@ from pydantic import BaseModel
 import csv
 import io
 import presence_scoring_engine as pse
+import crm_persistence as crm_persist
 import orchestration_engine as orch_eng
 import gemini_hydrogen_engine as ghe
 import category_agent_trainer as cat_trainer
@@ -72,10 +73,22 @@ LIVE_STATUS_PATH = os.path.join(BASE_DIR, "swarm_live_status.json")
 
 app = FastAPI(title="Eupnea v2 Ecosystem", version="2.0")
 
+
+@app.middleware("http")
+async def add_api_no_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
 @app.on_event("startup")
 def on_app_startup():
     try:
         ensure_platform_columns()
+        crm_persist.init_and_restore_persistent_state(DB_PATH)
         pse.init_scoring_criteria_db(DB_PATH)
         comp_eng.init_competitor_db(DB_PATH)
     except Exception as e:
@@ -113,6 +126,7 @@ def ensure_platform_columns():
         ("crm_next_action", "TEXT DEFAULT ''"),
         ("crm_notes", "TEXT DEFAULT ''"),
         ("primary_benefit", "TEXT DEFAULT ''"),
+        ("listing_method", "TEXT DEFAULT ''"),
     ]
     for col, ddl in additions:
         if col not in existing:
@@ -131,20 +145,34 @@ def ensure_platform_columns():
             WHERE status = 'submitted' AND COALESCE(profile_status, '') = ''
             """
         )
-    # Backfill primary_benefit on active/listed records cleanly
+    # Backfill primary_benefit and listing_method on records cleanly
     unclassified = c.execute(
-        "SELECT id, name, domain, category, high_level_category, tier, is_registration_hub, intake_features, profile_status, new_registration_count, primary_benefit FROM platforms WHERE COALESCE(primary_benefit, '') = '' LIMIT 2000"
+        """
+        SELECT id, name, domain, category, high_level_category, tier, is_registration_hub,
+               intake_features, profile_status, new_registration_count, primary_benefit,
+               form_url, COALESCE(form_link_ok, 1) AS form_link_ok, listing_method
+        FROM platforms
+        WHERE COALESCE(primary_benefit, '') = '' OR COALESCE(listing_method, '') = ''
+        LIMIT 2500
+        """
     ).fetchall()
+    cols_u = [
+        "id", "name", "domain", "category", "high_level_category", "tier", "is_registration_hub",
+        "intake_features", "profile_status", "new_registration_count", "primary_benefit",
+        "form_url", "form_link_ok", "listing_method",
+    ]
     for ur in unclassified:
-        u_dict = dict(zip(["id", "name", "domain", "category", "high_level_category", "tier", "is_registration_hub", "intake_features", "profile_status", "new_registration_count", "primary_benefit"], ur))
-        cls_res = pse.classify_platform_benefit(u_dict)
-        c.execute("UPDATE platforms SET primary_benefit = ? WHERE id = ?", (cls_res["primary_benefit"], u_dict["id"]))
-    conn.commit()
+        u_dict = dict(zip(cols_u, ur))
+        new_ben = (u_dict.get("primary_benefit") or "").strip() or pse.classify_platform_benefit(u_dict)["primary_benefit"]
+        new_lm = (u_dict.get("listing_method") or "").strip() or pse.classify_listing_method(u_dict)
+        c.execute("UPDATE platforms SET primary_benefit = ?, listing_method = ? WHERE id = ?", (new_ben, new_lm, u_dict["id"]))
+    crm_persist.checkpoint_sqlite(conn)
     conn.close()
 
 
 try:
     ensure_platform_columns()
+    crm_persist.init_and_restore_persistent_state(DB_PATH)
 except Exception as _col_init_err:
     print(f"Schema startup notice: {_col_init_err}")
 
@@ -171,7 +199,8 @@ def _compute_profile_crm_summary(c) -> Dict[str, Any]:
                COALESCE(new_registration, 0) AS new_reg,
                COALESCE(new_registration_count, 0) AS new_reg_cnt,
                COALESCE(crm_action_needed, 0) AS act_needed,
-               COALESCE(primary_benefit, '') AS primary_benefit
+               COALESCE(primary_benefit, '') AS primary_benefit,
+               COALESCE(listing_method, '') AS listing_method
         FROM platforms
         """
     ).fetchall()
@@ -187,12 +216,17 @@ def _compute_profile_crm_summary(c) -> Dict[str, Any]:
         "new_registrations_flagged": sum(1 for r in rows if r["new_reg"] == 1),
         "new_registrations_total_count": sum(int(r["new_reg_cnt"] or 0) for r in rows),
         "action_needed_count": sum(1 for r in rows if r["act_needed"] == 1),
+        "persistence": crm_persist.get_persistence_status(DB_PATH),
         "benefit_breakdown": {
             "registration_pipeline_hub": sum(1 for r in rows if r["primary_benefit"] == "Registration Pipeline Hub"),
             "founder_prospecting_tool": sum(1 for r in rows if r["primary_benefit"] == "Founder Prospecting Tool"),
             "marketing_brand_reach": sum(1 for r in rows if r["primary_benefit"] == "Marketing & Brand Reach"),
             "direct_1to1_engagement": sum(1 for r in rows if r["primary_benefit"] == "Direct 1-to-1 Engagement"),
             "listed_hub_receiving_count": sum(1 for r in created_any if r["primary_benefit"] == "Registration Pipeline Hub" and (r["ps"] == "Receiving Registrations" or int(r["new_reg_cnt"] or 0) > 0)),
+        },
+        "listing_method_breakdown": {
+            lm: sum(1 for r in rows if r["listing_method"] == lm)
+            for lm in pse.LISTING_METHOD_VALUES
         },
     }
 
@@ -254,6 +288,7 @@ class PlatformCRMUpdateRequest(BaseModel):
     crm_next_action: Optional[str] = None
     crm_notes: Optional[str] = None
     primary_benefit: Optional[str] = None
+    listing_method: Optional[str] = None
     mark_checked: Optional[bool] = True
 
 class AddManualPlatformRequest(BaseModel):
@@ -264,6 +299,7 @@ class AddManualPlatformRequest(BaseModel):
     submitted_url: Optional[str] = ""
     status: Optional[str] = "in_review"
     high_level_category: Optional[str] = "Direct Startup Engagement & Intake"
+    listing_method: Optional[str] = None
 
 class SearchSettingsRequest(BaseModel):
     phrases: List[str]
@@ -851,6 +887,7 @@ def get_platforms(
     new_registration_only: bool = Query(False),
     action_needed_only: bool = Query(False),
     primary_benefit: Optional[str] = Query(None),
+    listing_method: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     limit: int = Query(25, ge=1, le=100)
 ):
@@ -873,6 +910,7 @@ def get_platforms(
     if hasattr(new_registration_only, "default"): new_registration_only = bool(new_registration_only.default)
     if hasattr(action_needed_only, "default"): action_needed_only = bool(action_needed_only.default)
     if hasattr(primary_benefit, "default"): primary_benefit = primary_benefit.default
+    if hasattr(listing_method, "default"): listing_method = listing_method.default
     if hasattr(page, "default"): page = page.default or 1
     if hasattr(limit, "default"): limit = limit.default or 25
 
@@ -997,6 +1035,10 @@ def get_platforms(
         query_parts.append("COALESCE(primary_benefit, '') = ?")
         params.append(primary_benefit.strip())
 
+    if listing_method and listing_method != "all":
+        query_parts.append("COALESCE(listing_method, '') = ?")
+        params.append(listing_method.strip())
+
     if search:
         query_parts.append("(name LIKE ? OR domain LIKE ? OR draft_pitch LIKE ? OR COALESCE(profile_managed_by, '') LIKE ? OR COALESCE(crm_notes, '') LIKE ?)")
         search_param = f"%{search}%"
@@ -1065,7 +1107,8 @@ def get_platforms(
                COALESCE(crm_action_needed, 0) AS crm_action_needed,
                COALESCE(crm_next_action, '') AS crm_next_action,
                COALESCE(crm_notes, '') AS crm_notes,
-               COALESCE(primary_benefit, '') AS primary_benefit
+               COALESCE(primary_benefit, '') AS primary_benefit,
+               COALESCE(listing_method, '') AS listing_method
         FROM platforms
         WHERE {where_clause}
         {order_sql}
@@ -1105,6 +1148,7 @@ def get_platforms(
         item["primary_benefit"] = item.get("primary_benefit") or benefit_info["primary_benefit"]
         item["benefit_rationale"] = benefit_info["benefit_rationale"]
         item["expected_yield_grade"] = benefit_info["expected_yield_grade"]
+        item["listing_method"] = item.get("listing_method") or pse.classify_listing_method(item)
         platforms.append(item)
     conn.close()
 
@@ -1307,6 +1351,11 @@ def get_platform_detail(platform_id: int):
         item["criteria_breakdown_list"] = json.loads(item.get("criteria_breakdown") or "[]")
     except Exception:
         item["criteria_breakdown_list"] = []
+    benefit_info = pse.classify_platform_benefit(item)
+    item["primary_benefit"] = item.get("primary_benefit") or benefit_info["primary_benefit"]
+    item["benefit_rationale"] = benefit_info["benefit_rationale"]
+    item["expected_yield_grade"] = benefit_info["expected_yield_grade"]
+    item["listing_method"] = item.get("listing_method") or pse.classify_listing_method(item)
     return item
 
 @app.post("/api/platforms/add-manual")
@@ -1344,6 +1393,8 @@ def add_platform_manual(req: AddManualPlatformRequest):
     reasons = score_eval.get("score_reasons_summary") or "Verified by Gemini 4 Hydrogen Four-Gate Engine."
     is_reg_hub = int(score_eval.get("is_registration_hub", 0))
     criteria_json = json.dumps(score_eval.get("criteria_breakdown") or [])
+    manual_benefit = pse.classify_platform_benefit({"name": req.name.strip(), "domain": clean_domain, "category": req.category, "high_level_category": hl_cat, "tier": final_tier, "is_registration_hub": is_reg_hub})["primary_benefit"]
+    manual_lm = req.listing_method if (req.listing_method in pse.LISTING_METHOD_VALUES) else pse.classify_listing_method({"name": req.name.strip(), "domain": clean_domain, "category": req.category, "high_level_category": hl_cat, "tier": final_tier, "is_registration_hub": is_reg_hub, "form_url": healed_form, "form_link_ok": score_eval.get("form_link_ok", 1)})
 
     try:
         p_ok = int(score_eval.get("portal_link_ok", 1))
@@ -1357,16 +1408,16 @@ def add_platform_manual(req: AddManualPlatformRequest):
                 tracking_url, submitted_url, status, discovered_at, bot_verified, submission_mode, submitted_at,
                 category_type, tier, intake_type, is_core_target, high_level_category,
                 portal_link_ok, portal_http_status, form_link_ok, form_http_status, link_error, link_checked_at,
-                is_registration_hub, criteria_breakdown
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 1, 'manual', CURRENT_TIMESTAMP, 'submittable_directory', ?, 'direct_intake', 1, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?)
+                is_registration_hub, criteria_breakdown, primary_benefit, listing_method
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 1, 'manual', CURRENT_TIMESTAMP, 'submittable_directory', ?, 'direct_intake', 1, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?)
         """, (
             req.name.strip(), req.category, healed_url, clean_domain, healed_form,
             final_score, reasons,
             pitch, tracking_url, req.submitted_url or "",
             status_target, final_tier, hl_cat,
-            p_ok, p_code, f_ok, f_code, l_err, is_reg_hub, criteria_json
+            p_ok, p_code, f_ok, f_code, l_err, is_reg_hub, criteria_json, manual_benefit, manual_lm
         ))
-        conn.commit()
+        crm_persist.checkpoint_sqlite(conn)
         new_id = c.lastrowid
         conn.close()
         return {"status": "success", "id": new_id, "score": final_score, "tier": final_tier, "is_registration_hub": bool(is_reg_hub), "form_link_ok": f_ok, "portal_link_ok": p_ok, "message": f"Platform '{req.name}' verified by Gemini 4 Hydrogen ({final_score}/100) and saved."}
@@ -1417,8 +1468,11 @@ def update_platform_status(platform_id: int, req: StatusUpdateRequest):
     else:
         c.execute("UPDATE platforms SET status = ? WHERE id = ?", (target_status, platform_id))
     
-    conn.commit()
+    crm_persist.checkpoint_sqlite(conn)
+    updated_row = c.execute("SELECT * FROM platforms WHERE id = ?", (platform_id,)).fetchone()
     conn.close()
+    if updated_row:
+        crm_persist.persist_platform_crm_record(dict(updated_row), DB_PATH)
     return {"status": "success", "status_updated": target_status}
 
 
@@ -1447,7 +1501,7 @@ def get_crm_team_owners():
 
 @app.post("/api/platforms/crm/bulk")
 def bulk_update_platform_crm(req: Dict[str, Any]):
-    """Bulk updates CRM fields (profile_status, profile_managed_by, intake status, status) for selected platform IDs."""
+    """Bulk updates CRM fields (profile_status, profile_managed_by, listing_method, primary_benefit, intake status, status) for selected platform IDs."""
     ids = [int(x) for x in (req.get("platform_ids") or []) if str(x).isdigit()]
     if not ids:
         raise HTTPException(status_code=400, detail="No platform IDs selected.")
@@ -1455,6 +1509,14 @@ def bulk_update_platform_crm(req: Dict[str, Any]):
     ps = req.get("profile_status")
     if ps is not None and ps != "" and ps not in PROFILE_STATUS_VALUES:
         raise HTTPException(status_code=400, detail=f"Invalid profile_status: {ps}")
+
+    lm = req.get("listing_method")
+    if lm is not None and lm != "" and lm not in pse.LISTING_METHOD_VALUES:
+        raise HTTPException(status_code=400, detail=f"Invalid listing_method: {lm}")
+
+    pb = req.get("primary_benefit")
+    if pb is not None and pb != "" and pb not in pse.STRATEGIC_BENEFIT_TYPES:
+        raise HTTPException(status_code=400, detail=f"Invalid primary_benefit: {pb}")
 
     owner = req.get("profile_managed_by")
     new_reg = req.get("new_registration")
@@ -1466,6 +1528,7 @@ def bulk_update_platform_crm(req: Dict[str, Any]):
     conn = get_db()
     c = conn.cursor()
     updated = 0
+    updated_rows = []
     for pid in ids:
         row = c.execute("SELECT * FROM platforms WHERE id = ?", (pid,)).fetchone()
         if not row:
@@ -1473,6 +1536,8 @@ def bulk_update_platform_crm(req: Dict[str, Any]):
         curr = dict(row)
         set_ps = curr.get("profile_status") or "" if ps is None else str(ps).strip()
         set_owner = curr.get("profile_managed_by") or "" if owner is None else str(owner).strip()
+        set_lm = curr.get("listing_method") or pse.classify_listing_method(curr) if lm is None else str(lm).strip()
+        set_pb = curr.get("primary_benefit") or pse.classify_platform_benefit(curr)["primary_benefit"] if pb is None else str(pb).strip()
         set_reg = int(curr.get("new_registration") or 0) if new_reg is None else (1 if new_reg else 0)
         set_act = int(curr.get("crm_action_needed") or 0) if act_needed is None else (1 if act_needed else 0)
         set_status = curr.get("status") if not plat_status else str(plat_status).strip()
@@ -1481,22 +1546,29 @@ def bulk_update_platform_crm(req: Dict[str, Any]):
         c.execute(
             """UPDATE platforms
                SET profile_status = ?, profile_managed_by = ?, new_registration = ?,
-                   crm_action_needed = ?, status = ?, tier = ?, profile_last_checked = ?
+                   crm_action_needed = ?, status = ?, tier = ?, profile_last_checked = ?,
+                   listing_method = ?, primary_benefit = ?
                WHERE id = ?""",
-            (set_ps, set_owner, set_reg, set_act, set_status, set_tier, set_checked, pid),
+            (set_ps, set_owner, set_reg, set_act, set_status, set_tier, set_checked, set_lm, set_pb, pid),
         )
         updated += 1
-    conn.commit()
+        fresh = dict(c.execute("SELECT * FROM platforms WHERE id = ?", (pid,)).fetchone())
+        updated_rows.append(fresh)
+    crm_persist.checkpoint_sqlite(conn)
     summary = _compute_profile_crm_summary(c)
     conn.close()
-    return {"status": "success", "updated_count": updated, "profile_crm_summary": summary}
+    for fr in updated_rows:
+        crm_persist.persist_platform_crm_record(fr, DB_PATH)
+    return {"status": "success", "updated_count": updated, "profile_crm_summary": summary, "platforms": updated_rows}
 
 
 @app.post("/api/platforms/{platform_id}/crm")
 def update_platform_crm(platform_id: int, req: PlatformCRMUpdateRequest):
-    """Updates Platform CRM fields and auto-stamps Profile Last Checked timestamp."""
+    """Updates Platform CRM fields, Listing Method, Strategic Benefit & durably persists them."""
     if req.profile_status is not None and req.profile_status != "" and req.profile_status not in PROFILE_STATUS_VALUES:
         raise HTTPException(status_code=400, detail=f"Invalid profile_status. Choose one of {PROFILE_STATUS_VALUES} or empty.")
+    if req.listing_method is not None and req.listing_method != "" and req.listing_method not in pse.LISTING_METHOD_VALUES:
+        raise HTTPException(status_code=400, detail=f"Invalid listing_method. Choose one of {pse.LISTING_METHOD_VALUES}.")
 
     conn = get_db()
     c = conn.cursor()
@@ -1541,6 +1613,9 @@ def update_platform_crm(platform_id: int, req: PlatformCRMUpdateRequest):
     benefit_val = (curr.get("primary_benefit") or "").strip() if req.primary_benefit is None else req.primary_benefit.strip()
     if not benefit_val:
         benefit_val = pse.classify_platform_benefit(curr)["primary_benefit"]
+    listing_method_val = (curr.get("listing_method") or "").strip() if req.listing_method is None else req.listing_method.strip()
+    if not listing_method_val:
+        listing_method_val = pse.classify_listing_method(curr)
 
     last_checked_val = now_str if (req.mark_checked is not False) else (curr.get("profile_last_checked") or now_str)
 
@@ -1557,7 +1632,8 @@ def update_platform_crm(platform_id: int, req: PlatformCRMUpdateRequest):
             crm_action_needed = ?,
             crm_next_action = ?,
             crm_notes = ?,
-            primary_benefit = ?
+            primary_benefit = ?,
+            listing_method = ?
         WHERE id = ?
         """,
         (
@@ -1572,17 +1648,55 @@ def update_platform_crm(platform_id: int, req: PlatformCRMUpdateRequest):
             next_act,
             notes_val,
             benefit_val,
+            listing_method_val,
             platform_id,
         ),
     )
-    conn.commit()
+    crm_persist.checkpoint_sqlite(conn)
     summary = _compute_profile_crm_summary(c)
     updated = dict(c.execute("SELECT * FROM platforms WHERE id = ?", (platform_id,)).fetchone())
     conn.close()
+    crm_persist.persist_platform_crm_record(updated, DB_PATH)
     updated["new_registration"] = bool(updated.get("new_registration"))
     updated["crm_action_needed"] = bool(updated.get("crm_action_needed"))
     updated["has_created_profile"] = updated.get("profile_status") in PROFILE_STATUS_VALUES
+    benefit_meta = pse.classify_platform_benefit(updated)
+    updated["benefit_rationale"] = benefit_meta["benefit_rationale"]
+    updated["expected_yield_grade"] = benefit_meta["expected_yield_grade"]
     return {"status": "success", "platform": updated, "profile_crm_summary": summary}
+
+
+@app.get("/api/crm/persistence-status")
+def get_crm_persistence_status():
+    return crm_persist.get_persistence_status(DB_PATH)
+
+
+@app.get("/api/crm/export-backup")
+def export_crm_backup():
+    records = crm_persist.export_crm_snapshot(DB_PATH)
+    return {
+        "status": "success",
+        "exported_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "persistence": crm_persist.get_persistence_status(DB_PATH),
+        "count": len(records),
+        "records": records,
+    }
+
+
+@app.post("/api/crm/reconcile")
+def reconcile_crm_backup(payload: Dict[str, Any] = Body(default={})):
+    records = payload.get("records") or []
+    res = crm_persist.reconcile_crm_overrides(records, DB_PATH, also_persist_remote=True)
+    conn = get_db()
+    c = conn.cursor()
+    summary = _compute_profile_crm_summary(c)
+    conn.close()
+    return {
+        "status": "success",
+        "restored": res["restored"],
+        "skipped": res["skipped"],
+        "profile_crm_summary": summary,
+    }
 
 @app.post("/api/platforms/{platform_id}/verify-live")
 async def verify_platform_live_endpoint(platform_id: int):

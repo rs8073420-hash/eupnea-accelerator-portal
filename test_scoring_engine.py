@@ -102,4 +102,17 @@ assert b_mkt["primary_benefit"] == "Marketing & Brand Reach"
 assert b_1to1["primary_benefit"] == "Direct 1-to-1 Engagement"
 print("9. Strategic Benefit Classification verified across all 4 categories!")
 
+# Test 10: 5 Listing Method Classifications (how a programme can be listed)
+lm_direct = pse.classify_listing_method({"name": "F6S", "domain": "f6s.com", "tier": "tier_1", "is_registration_hub": 1, "form_url": "https://f6s.com/programs", "form_link_ok": 1})
+lm_email = pse.classify_listing_method({"name": "UK Tech News", "domain": "uktech.news", "high_level_category": "Media, Press & Industry Publications", "form_url": "", "form_link_ok": 0})
+lm_partner = pse.classify_listing_method({"name": "Oxford Innovation Partnership", "domain": "ox.ac.uk", "high_level_category": "Investor Match & Capital Networks"})
+lm_member = pse.classify_listing_method({"name": "Greater London Chamber", "domain": "londonchamber.co.uk", "high_level_category": "Regional Chambers & Business Networks"})
+lm_curated = pse.classify_listing_method({"name": "Beauhurst UK Rankings", "domain": "beauhurst.com", "high_level_category": "UK Accelerator Review & Ranking Platforms"})
+assert lm_direct == "Direct programme submission"
+assert lm_email == "Email enquiry"
+assert lm_partner == "Partnership opportunities"
+assert lm_member == "Ecosystem/network membership"
+assert lm_curated == "Manual or curated listing requests"
+print("10. All 5 Listing Methods verified accurately!")
+
 print("\nALL GEMINI 4 HYDROGEN SCORING ENGINE UNIT TESTS PASSED 100%!")

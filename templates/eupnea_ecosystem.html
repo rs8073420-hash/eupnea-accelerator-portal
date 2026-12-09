@@ -2357,6 +2357,14 @@
             <button onclick="togglePresenceLatestOnly()" id="presence-latest-only-btn" class="px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-xs font-semibold cursor-pointer hover:bg-amber-100">
               Latest Search Only
             </button>
+            <select id="presence-filter-listing-method" onchange="handlePresenceListingMethod(this.value)" class="bg-white border border-indigo-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 font-medium focus:outline-none" title="Filter by how Eupnea can list on this platform">
+              <option value="all">All Listing Options</option>
+              <option value="Direct programme submission">Direct programme submission</option>
+              <option value="Email enquiry">Email enquiry</option>
+              <option value="Partnership opportunities">Partnership opportunities</option>
+              <option value="Ecosystem/network membership">Ecosystem/network membership</option>
+              <option value="Manual or curated listing requests">Manual or curated listing requests</option>
+            </select>
             <select id="presence-sort-by" onchange="handlePresenceSort(this.value)" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none">
               <option value="score_desc">Sort: Score (High → Low)</option>
               <option value="date_desc">Sort: Date Added (Newest First)</option>
@@ -2454,6 +2462,15 @@
                 <option value="ok">Up to Date</option>
                 <option value="new_reg">New Registration</option>
                 <option value="action">Action Needed</option>
+                <option value="both">New Reg + Action</option>
+              </select>
+              <select id="bulk-listing-presence" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+                <option value="">Listing Option...</option>
+                <option value="Direct programme submission">Direct programme submission</option>
+                <option value="Email enquiry">Email enquiry</option>
+                <option value="Partnership opportunities">Partnership opportunities</option>
+                <option value="Ecosystem/network membership">Ecosystem/network membership</option>
+                <option value="Manual or curated listing requests">Manual or curated listing requests</option>
               </select>
               <button onclick="executeBulkCrmAction('presence', false)" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">Apply Bulk</button>
               <button onclick="executeBulkCrmAction('presence', true)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-semibold cursor-pointer">Flag Not Suitable</button>
@@ -2522,6 +2539,14 @@
             <button onclick="toggleReviewExcludeProfiles()" id="review-hide-profiles-btn" class="px-2.5 py-1.5 rounded-xl bg-white text-slate-700 border border-slate-300 text-xs font-semibold cursor-pointer hover:bg-slate-50" title="Hide platforms where Eupnea already created a profile">
               Hide Created Profiles
             </button>
+            <select id="review-filter-listing-method" onchange="handleReviewListingMethod(this.value)" class="bg-white border border-indigo-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 font-medium focus:outline-none" title="Filter by how Eupnea can list on this platform">
+              <option value="all">All Listing Options</option>
+              <option value="Direct programme submission">Direct programme submission</option>
+              <option value="Email enquiry">Email enquiry</option>
+              <option value="Partnership opportunities">Partnership opportunities</option>
+              <option value="Ecosystem/network membership">Ecosystem/network membership</option>
+              <option value="Manual or curated listing requests">Manual or curated listing requests</option>
+            </select>
             <select id="review-sort-by" onchange="handleReviewSort(this.value)" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none">
               <option value="score_desc">Sort: Score (High → Low)</option>
               <option value="date_desc">Sort: Date Added (Newest First)</option>
@@ -2615,6 +2640,15 @@
                 <option value="ok">Up to Date</option>
                 <option value="new_reg">New Registration</option>
                 <option value="action">Action Needed</option>
+                <option value="both">New Reg + Action</option>
+              </select>
+              <select id="bulk-listing-review" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+                <option value="">Listing Option...</option>
+                <option value="Direct programme submission">Direct programme submission</option>
+                <option value="Email enquiry">Email enquiry</option>
+                <option value="Partnership opportunities">Partnership opportunities</option>
+                <option value="Ecosystem/network membership">Ecosystem/network membership</option>
+                <option value="Manual or curated listing requests">Manual or curated listing requests</option>
               </select>
               <button onclick="executeBulkCrmAction('review', false)" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">Apply Bulk</button>
               <button onclick="executeBulkCrmAction('review', true)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-semibold cursor-pointer">Flag Not Suitable</button>
@@ -2973,6 +3007,14 @@
               </p>
             </div>
             <div class="flex items-center gap-2 shrink-0 flex-wrap">
+              <span id="crm-persistence-badge" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[10px] font-mono font-semibold text-emerald-800">Sync Active</span>
+              <button onclick="exportCrmBackupJson()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-mono font-semibold text-slate-700 cursor-pointer" title="Download backup JSON of all CRM profiles and owners">
+                Export CRM Backup
+              </button>
+              <button onclick="triggerImportCrmBackup()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-mono font-semibold text-slate-700 cursor-pointer" title="Restore CRM backup JSON">
+                Import Backup
+              </button>
+              <input type="file" id="crm-backup-file-input" accept=".json" class="hidden" onchange="handleImportCrmBackupFile(this)" />
               <button onclick="switchRoom('presence')" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-800 cursor-pointer">
                 + Assign Profile from Directory
               </button>
@@ -3028,6 +3070,14 @@
               <option value="Founder Prospecting Tool">Founder Prospecting Tool</option>
               <option value="Marketing &amp; Brand Reach">Marketing &amp; Brand Reach</option>
               <option value="Direct 1-to-1 Engagement">Direct 1-to-1 Engagement</option>
+            </select>
+            <select id="profiles-crm-listing-filter" onchange="handleProfilesCrmFilter()" class="bg-white border border-indigo-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 font-medium">
+              <option value="all">All Listing Options</option>
+              <option value="Direct programme submission">Direct programme submission</option>
+              <option value="Email enquiry">Email enquiry</option>
+              <option value="Partnership opportunities">Partnership opportunities</option>
+              <option value="Ecosystem/network membership">Ecosystem/network membership</option>
+              <option value="Manual or curated listing requests">Manual or curated listing requests</option>
             </select>
             <button onclick="toggleProfilesNewRegFilter()" id="profiles-newreg-btn" class="px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-xs font-semibold cursor-pointer hover:bg-sky-100">
               New Registrations Only
@@ -3695,6 +3745,34 @@
                 <option value="">Unassigned</option>
               </select>
             </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="detail-crm-listing-method" class="block text-[10px] font-mono font-bold uppercase text-slate-600 mb-1">How Programme Can Be Listed</label>
+              <select id="detail-crm-listing-method" class="w-full bg-white border border-indigo-300 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-900">
+                <option value="Direct programme submission">Direct programme submission</option>
+                <option value="Email enquiry">Email enquiry</option>
+                <option value="Partnership opportunities">Partnership opportunities</option>
+                <option value="Ecosystem/network membership">Ecosystem/network membership</option>
+                <option value="Manual or curated listing requests">Manual or curated listing requests</option>
+              </select>
+            </div>
+            <div>
+              <label for="detail-crm-primary-benefit" class="block text-[10px] font-mono font-bold uppercase text-slate-600 mb-1">Primary Strategic Benefit</label>
+              <select id="detail-crm-primary-benefit" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-900">
+                <option value="Registration Pipeline Hub">Registration Pipeline Hub</option>
+                <option value="Founder Prospecting Tool">Founder Prospecting Tool</option>
+                <option value="Marketing &amp; Brand Reach">Marketing &amp; Brand Reach</option>
+                <option value="Direct 1-to-1 Engagement">Direct 1-to-1 Engagement</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" onclick="openListingEnquiryDraft(activeDetailPlatform)" class="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 text-[11px] font-mono font-semibold cursor-pointer">
+              ✉ Copy Email Enquiry / Feature Request
+            </button>
           </div>
 
           <div>
@@ -4467,6 +4545,7 @@
       latestOnly: false,
       topHubsOnly: false,
       excludeProfiles: false,
+      listingMethod: 'all',
       total: 400,
       pages: 16,
       items: []
@@ -4483,6 +4562,7 @@
       latestOnly: false,
       topHubsOnly: false,
       excludeProfiles: false,
+      listingMethod: 'all',
       page: 1,
       limit: 25,
       items: []
@@ -4502,6 +4582,8 @@
       search: '',
       profileStatus: 'all',
       managedBy: 'all',
+      primaryBenefit: 'all',
+      listingMethod: 'all',
       newRegOnly: false,
       actionOnly: false,
       sortBy: 'new_reg_first',
@@ -4511,7 +4593,7 @@
     async function ensureCrmTeamOwners() {
       if (crmOwnersLoaded) return crmTeamOwners;
       try {
-        const res = await fetch('/api/crm/team-owners');
+        const res = await fetch(`/api/crm/team-owners?_ts=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.owners) && data.owners.length > 0) {
@@ -4520,6 +4602,20 @@
           }
         }
       } catch (e) {}
+      const ownerOptionsHtml = `<option value="">Assign Owner...</option>` +
+        crmTeamOwners.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      const bulkPresenceOwner = document.getElementById('bulk-owner-presence');
+      if (bulkPresenceOwner) {
+        const prev = bulkPresenceOwner.value || '';
+        bulkPresenceOwner.innerHTML = ownerOptionsHtml;
+        bulkPresenceOwner.value = prev;
+      }
+      const bulkReviewOwner = document.getElementById('bulk-owner-review');
+      if (bulkReviewOwner) {
+        const prev = bulkReviewOwner.value || '';
+        bulkReviewOwner.innerHTML = ownerOptionsHtml;
+        bulkReviewOwner.value = prev;
+      }
       const ownerFilter = document.getElementById('profiles-crm-owner-filter');
       if (ownerFilter) {
         const curr = ownerFilter.value || 'all';
@@ -4849,10 +4945,15 @@
     setInterval(pollPublicSwarmStatus, 15000);
     pollPublicSwarmStatus();
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       lucide.createIcons();
       initTheme();
       checkUtmAttribution();
+      try {
+        await reconcileClientCrmLedger();
+      } catch (e) {
+        console.warn('CRM reconcile startup notice:', e);
+      }
       checkUrlRouting();
       loadDashboardStats();
     });
@@ -5145,7 +5246,7 @@
     // 1. Dashboard Stats
     async function loadDashboardStats() {
       try {
-        const res = await fetch('/api/dashboard/stats');
+        const res = await fetch(`/api/dashboard/stats?_ts=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         
         document.getElementById('kpi-website-visits').innerText = data.website_visits;
@@ -5426,7 +5527,8 @@
           sort_by: presenceState.sortBy || 'score_desc',
           latest_only: presenceState.latestOnly ? 'true' : 'false',
           top_hubs_only: presenceState.topHubsOnly ? 'true' : 'false',
-          exclude_profile_created: presenceState.excludeProfiles ? 'true' : 'false'
+          exclude_profile_created: presenceState.excludeProfiles ? 'true' : 'false',
+          _ts: Date.now()
         });
         if (presenceState.tier) {
           queryParams.append('tier', presenceState.tier);
@@ -5434,8 +5536,11 @@
         if (presenceState.high_level_category && presenceState.high_level_category !== 'all') {
           queryParams.append('high_level_category', presenceState.high_level_category);
         }
+        if (presenceState.listingMethod && presenceState.listingMethod !== 'all') {
+          queryParams.append('listing_method', presenceState.listingMethod);
+        }
 
-        const res = await fetch(`/api/platforms?${queryParams.toString()}`);
+        const res = await fetch(`/api/platforms?${queryParams.toString()}`, { cache: 'no-store' });
         const data = await res.json();
         
         presenceState.total = data.total;
@@ -5603,6 +5708,12 @@
       loadPresencePlatforms();
     }
 
+    function handlePresenceListingMethod(val) {
+      presenceState.listingMethod = val || 'all';
+      presenceState.page = 1;
+      loadPresencePlatforms();
+    }
+
     function handlePresenceSort(val) {
       presenceState.sortBy = val || 'score_desc';
       presenceState.page = 1;
@@ -5648,7 +5759,8 @@
           latest_only: reviewState.latestOnly ? 'true' : 'false',
           top_hubs_only: reviewState.topHubsOnly ? 'true' : 'false',
           has_profile_only: isProfilesTab ? 'true' : 'false',
-          exclude_profile_created: (!isProfilesTab && reviewState.excludeProfiles) ? 'true' : 'false'
+          exclude_profile_created: (!isProfilesTab && reviewState.excludeProfiles) ? 'true' : 'false',
+          _ts: Date.now()
         });
         if (reviewState.tier) {
           queryParams.append('tier', reviewState.tier);
@@ -5662,8 +5774,11 @@
         if (reviewState.category && reviewState.category !== 'all') {
           queryParams.append('category', reviewState.category);
         }
+        if (reviewState.listingMethod && reviewState.listingMethod !== 'all') {
+          queryParams.append('listing_method', reviewState.listingMethod);
+        }
 
-        const res = await fetch(`/api/platforms?${queryParams.toString()}`);
+        const res = await fetch(`/api/platforms?${queryParams.toString()}`, { cache: 'no-store' });
         const data = await res.json();
 
         if (data.tab_metrics) {
@@ -5902,6 +6017,12 @@
       loadReviewQueue();
     }
 
+    function handleReviewListingMethod(val) {
+      reviewState.listingMethod = val || 'all';
+      reviewState.page = 1;
+      loadReviewQueue();
+    }
+
     function changeReviewPage(delta) {
       reviewState.page += delta;
       loadReviewQueue();
@@ -6051,7 +6172,7 @@
     async function openPlatformDetail(id) {
       try {
         await ensureCrmTeamOwners();
-        const res = await fetch(`/api/platforms/${id}`);
+        const res = await fetch(`/api/platforms/${id}?_ts=${Date.now()}`, { cache: 'no-store' });
         const p = await res.json();
         activeDetailPlatform = p;
 
@@ -6106,6 +6227,7 @@
         document.getElementById('detail-utm-link').value = p.tracking_url;
 
         // Populate CRM fields inside Platform Detail modal
+        await ensureCrmTeamOwners();
         const crmStatusEl = document.getElementById('detail-crm-profile-status');
         if (crmStatusEl) crmStatusEl.value = p.profile_status || '';
         const crmOwnerEl = document.getElementById('detail-crm-managed-by');
@@ -6119,6 +6241,10 @@
           }
           crmOwnerEl.value = curOwn;
         }
+        const crmLmEl = document.getElementById('detail-crm-listing-method');
+        if (crmLmEl) crmLmEl.value = p.listing_method || 'Direct programme submission';
+        const crmBenEl = document.getElementById('detail-crm-primary-benefit');
+        if (crmBenEl) crmBenEl.value = p.primary_benefit || 'Direct 1-to-1 Engagement';
         const crmUrlEl = document.getElementById('detail-crm-profile-url');
         if (crmUrlEl) crmUrlEl.value = p.profile_url || '';
         const crmOpenBtn = document.getElementById('detail-crm-profile-open-btn');
@@ -8406,9 +8532,13 @@
 
       const psSelectCls = getProfileStatusStyle(ps);
       const pBenefit = p.primary_benefit || (p.is_registration_hub ? 'Registration Pipeline Hub' : 'Direct 1-to-1 Engagement');
+      const lm = p.listing_method || 'Direct programme submission';
       const benefitCls = pBenefit === 'Registration Pipeline Hub'
         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
         : (pBenefit === 'Founder Prospecting Tool' ? 'bg-indigo-50 text-indigo-800 border-indigo-200' : (pBenefit === 'Marketing & Brand Reach' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-sky-50 text-sky-800 border-sky-200'));
+      const lmCls = lm === 'Direct programme submission'
+        ? 'bg-emerald-50/80 text-emerald-900 border-emerald-200'
+        : (lm === 'Email enquiry' ? 'bg-amber-50 text-amber-900 border-amber-300' : (lm === 'Partnership opportunities' ? 'bg-purple-50 text-purple-900 border-purple-200' : 'bg-indigo-50 text-indigo-900 border-indigo-200'));
 
       const profileLinkHtml = purl
         ? `<a href="${escapeHtml(purl)}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-mono text-[10px] font-bold shadow-xs" title="Open Accelerator Profile: ${escapeHtml(purl)}"><span>Profile Link</span><i data-lucide="external-link" class="w-2.5 h-2.5"></i></a>
@@ -8416,7 +8546,7 @@
         : `<button onclick="promptSetProfileUrlFromBtn(this, ${p.id}, '${sourceRoom}')" data-url="" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-700 hover:bg-blue-800 text-white font-mono text-[10px] font-bold shadow-xs cursor-pointer" title="Add main Eupnea Accelerator Profile Listing URL">+ Profile Link</button>`;
 
       return `
-        <div class="space-y-1.5 min-w-[205px]">
+        <div class="space-y-1.5 min-w-[215px]">
           <div class="flex items-center gap-1 flex-wrap">
             ${profileLinkHtml}
             <span class="px-1.5 py-0.5 rounded border text-[9px] font-mono font-semibold ${benefitCls}" title="${escapeHtml(p.benefit_rationale || '')}">${escapeHtml(pBenefit)}</span>
@@ -8437,6 +8567,16 @@
             <option value="action" ${intakeVal === 'action' ? 'selected' : ''}>Intake: Action Needed</option>
             <option value="both" ${intakeVal === 'both' ? 'selected' : ''}>Intake: New Reg + Action</option>
           </select>
+          <div class="flex items-center gap-1">
+            <select onchange="savePlatformCrmQuick(${p.id}, { listing_method: this.value }, '${sourceRoom}')" class="flex-1 min-w-0 rounded-md border px-1.5 py-1 text-[10px] font-mono font-medium cursor-pointer ${lmCls}" title="How Eupnea UK Market Entry Accelerator can be listed">
+              <option value="Direct programme submission" ${lm === 'Direct programme submission' ? 'selected' : ''}>List: Direct programme submission</option>
+              <option value="Email enquiry" ${lm === 'Email enquiry' ? 'selected' : ''}>List: Email enquiry</option>
+              <option value="Partnership opportunities" ${lm === 'Partnership opportunities' ? 'selected' : ''}>List: Partnership opportunities</option>
+              <option value="Ecosystem/network membership" ${lm === 'Ecosystem/network membership' ? 'selected' : ''}>List: Ecosystem/network membership</option>
+              <option value="Manual or curated listing requests" ${lm === 'Manual or curated listing requests' ? 'selected' : ''}>List: Manual / curated listing</option>
+            </select>
+            ${lm !== 'Direct programme submission' ? `<button type="button" onclick="openListingEnquiryById(${p.id})" class="px-1.5 py-1 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-mono text-[10px] font-bold shrink-0 cursor-pointer" title="Copy outreach email asking to feature Eupnea UK Market Entry Accelerator Programme">✉</button>` : ''}
+          </div>
           <div class="text-[9px] font-mono text-slate-500 flex items-center justify-between gap-1">
             <span title="Last Verified Date">Verified: ${escapeHtml(checkedStr)}</span>
             <button onclick="savePlatformCrmQuick(${p.id}, { mark_checked: true }, '${sourceRoom}')" class="text-blue-700 hover:underline font-semibold cursor-pointer" title="Verify & stamp link check date">Verify Link</button>
@@ -8469,6 +8609,145 @@
       }
     }
 
+    const CRM_LEDGER_STORAGE_KEY = 'eupnea_crm_durable_ledger_v1';
+    const _crmMutationChains = {};
+    let _crmInFlightCount = 0;
+
+    function _readCrmLedgerMap() {
+      try {
+        const raw = localStorage.getItem(CRM_LEDGER_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function _savePlatformToCrmLedger(p) {
+      if (!p || !p.id) return;
+      try {
+        const map = _readCrmLedgerMap();
+        const key = String((p.domain || `id_${p.id}`).toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0]);
+        map[key] = {
+          platform_id: p.id,
+          domain_key: key,
+          domain: p.domain || '',
+          name: p.name || '',
+          status: p.status,
+          submitted_url: p.submitted_url || '',
+          profile_status: p.profile_status || '',
+          profile_managed_by: p.profile_managed_by || '',
+          profile_url: p.profile_url || '',
+          profile_last_checked: p.profile_last_checked || new Date().toISOString().slice(0, 19).replace('T', ' '),
+          new_registration: Boolean(p.new_registration),
+          new_registration_count: Number(p.new_registration_count || 0),
+          last_registration_at: p.last_registration_at || '',
+          crm_action_needed: Boolean(p.crm_action_needed),
+          crm_next_action: p.crm_next_action || '',
+          crm_notes: p.crm_notes || '',
+          primary_benefit: p.primary_benefit || '',
+          listing_method: p.listing_method || '',
+          updated_at: p.profile_last_checked || new Date().toISOString().slice(0, 19).replace('T', ' ')
+        };
+        localStorage.setItem(CRM_LEDGER_STORAGE_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    async function reconcileClientCrmLedger() {
+      const ledgerMap = _readCrmLedgerMap();
+      const entries = Object.values(ledgerMap);
+      if (!entries.length) {
+        try {
+          const st = await fetch(`/api/crm/persistence-status?_ts=${Date.now()}`, { cache: 'no-store' });
+          if (st.ok) updatePersistenceStatusPill(await st.json());
+        } catch (e) {}
+        return;
+      }
+      const res = await fetch(`/api/crm/export-backup?_ts=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const serverData = await res.json();
+      if (serverData.persistence) updatePersistenceStatusPill(serverData.persistence);
+      const serverByKey = {};
+      (serverData.records || []).forEach(r => {
+        const dk = String(r.domain_key || r.domain || `id_${r.platform_id}`).toLowerCase().replace(/^www\./, '');
+        serverByKey[dk] = r;
+      });
+      // Push any local saved CRM edits that were wiped on server restart or have newer timestamps
+      const toRestore = entries.filter(loc => {
+        const srv = serverByKey[loc.domain_key];
+        if (!srv) return Boolean(loc.profile_status || loc.profile_managed_by || loc.profile_url || loc.crm_notes || loc.listing_method);
+        const srvEmpty = !(srv.profile_status || '').trim() && !(srv.profile_managed_by || '').trim();
+        const locHasData = Boolean((loc.profile_status || '').trim() || (loc.profile_managed_by || '').trim() || (loc.profile_url || '').trim());
+        return (srvEmpty && locHasData) || ((loc.updated_at || '') > (srv.updated_at || ''));
+      });
+      if (toRestore.length > 0) {
+        const recRes = await fetch('/api/crm/reconcile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ records: toRestore })
+        });
+        if (recRes.ok) {
+          const recData = await recRes.json();
+          if (recData.profile_crm_summary) updateCrmBadgesFromSummary(recData.profile_crm_summary);
+          if (recData.restored > 0) {
+            showToast(`Restored ${recData.restored} saved CRM profile update(s) seamlessly.`, 'info');
+          }
+        }
+      }
+      // Also merge fresh server records back into local ledger if newer
+      (serverData.records || []).forEach(srv => {
+        const dk = String(srv.domain_key || srv.domain || `id_${srv.platform_id}`).toLowerCase().replace(/^www\./, '');
+        const loc = ledgerMap[dk];
+        if (!loc || ((srv.updated_at || '') >= (loc.updated_at || ''))) {
+          _savePlatformToCrmLedger(srv);
+        }
+      });
+    }
+
+    function updatePersistenceStatusPill(p) {
+      const badge = document.getElementById('crm-persistence-badge');
+      if (!badge || !p) return;
+      if (p.postgres_connected) {
+        badge.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-[10px] font-mono font-semibold text-emerald-900';
+        badge.innerText = 'Cloud DB Sync: PostgreSQL';
+      } else {
+        badge.className = 'px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-[10px] font-mono font-semibold text-sky-900';
+        badge.innerText = 'Auto-Reconcile Sync Active';
+      }
+    }
+
+    function _syncPlatformInLocalArrays(updated) {
+      if (!updated || !updated.id) return;
+      const patchArr = (arr) => {
+        if (!Array.isArray(arr)) return;
+        const idx = arr.findIndex(x => Number(x.id) === Number(updated.id));
+        if (idx >= 0) arr[idx] = { ...arr[idx], ...updated };
+      };
+      patchArr(presenceState.items);
+      patchArr(reviewState.items);
+      patchArr(profilesCrmState.items);
+      if (activeDetailPlatform && Number(activeDetailPlatform.id) === Number(updated.id)) {
+        activeDetailPlatform = { ...activeDetailPlatform, ...updated };
+      }
+    }
+
+    async function _refreshCrmRoomsAfterSave() {
+      const tasks = [];
+      if (currentRoom === 'presence' || (presenceState.items && presenceState.items.length > 0)) {
+        tasks.push(loadPresencePlatforms());
+      }
+      if (currentRoom === 'review' || (reviewState.items && reviewState.items.length > 0)) {
+        tasks.push(loadReviewQueue());
+      }
+      if (currentRoom === 'profiles' || (profilesCrmState.items && profilesCrmState.items.length > 0)) {
+        tasks.push(loadProfilesCrmRoom());
+      }
+      if (currentRoom === 'dashboard') {
+        tasks.push(loadDashboardStats());
+      }
+      await Promise.allSettled(tasks);
+    }
+
     async function executeBulkCrmAction(scope, flagNotSuitable = false) {
       const ids = Array.from(document.querySelectorAll(`.bulk-row-cb-${scope}:checked`)).map(cb => parseInt(cb.value, 10)).filter(Boolean);
       if (!ids.length) return;
@@ -8479,11 +8758,14 @@
         const owner = document.getElementById(`bulk-owner-${scope}`)?.value;
         const ps = document.getElementById(`bulk-ps-${scope}`)?.value;
         const intake = document.getElementById(`bulk-intake-${scope}`)?.value;
+        const lm = document.getElementById(`bulk-listing-${scope}`)?.value;
         if (owner) payload.profile_managed_by = owner;
         if (ps) payload.profile_status = ps;
+        if (lm) payload.listing_method = lm;
         if (intake === 'ok') { payload.new_registration = false; payload.crm_action_needed = false; }
         else if (intake === 'new_reg') { payload.new_registration = true; payload.crm_action_needed = false; }
         else if (intake === 'action') { payload.new_registration = false; payload.crm_action_needed = true; }
+        else if (intake === 'both') { payload.new_registration = true; payload.crm_action_needed = true; }
       }
       try {
         const res = await fetch('/api/platforms/crm/bulk', {
@@ -8494,18 +8776,29 @@
         const d = await res.json();
         if (!res.ok) throw new Error(d.detail || 'Bulk update failed');
         if (d.profile_crm_summary) updateCrmBadgesFromSummary(d.profile_crm_summary);
-        showToast(`Bulk updated ${d.updated_count} platforms.`, 'success');
+        (d.platforms || []).forEach(plat => {
+          _syncPlatformToStateAndLedger(plat);
+        });
+        showToast(`Bulk updated ${d.updated_count} platforms across Directory & CRM.`, 'success');
         const selAll = document.getElementById(`select-all-${scope}`);
         if (selAll) selAll.checked = false;
-        if (scope === 'presence') await loadPresencePlatforms();
-        if (scope === 'review') await loadReviewQueue();
+        await _refreshCrmRoomsAfterSave();
       } catch (err) {
         showToast('Bulk update error: ' + err.message, 'error');
       }
     }
 
-    async function savePlatformCrmQuick(platformId, payload, sourceRoom = 'presence') {
-      try {
+    function _syncPlatformToStateAndLedger(plat) {
+      if (!plat) return;
+      _savePlatformToCrmLedger(plat);
+      _syncPlatformInLocalArrays(plat);
+    }
+
+    function savePlatformCrmQuick(platformId, payload, sourceRoom = 'presence') {
+      const key = String(platformId);
+      const prev = _crmMutationChains[key] || Promise.resolve();
+      _crmInFlightCount += 1;
+      const next = prev.then(async () => {
         const res = await fetch(`/api/platforms/${platformId}/crm`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -8513,15 +8806,102 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'CRM update failed');
+        if (data.platform) {
+          _syncPlatformToStateAndLedger(data.platform);
+        }
         if (data.profile_crm_summary) {
           updateCrmBadgesFromSummary(data.profile_crm_summary);
         }
-        showToast('Profile CRM updated & Last Checked stamped.', 'success');
-        if (sourceRoom === 'profiles' || currentRoom === 'profiles') await loadProfilesCrmRoom();
-        if (sourceRoom === 'presence' || currentRoom === 'presence') await loadPresencePlatforms();
-        if (sourceRoom === 'review' || currentRoom === 'review') await loadReviewQueue();
-      } catch (err) {
+        return data;
+      }).finally(async () => {
+        _crmInFlightCount = Math.max(0, _crmInFlightCount - 1);
+        if (_crmInFlightCount === 0) {
+          await _refreshCrmRoomsAfterSave();
+        }
+      });
+
+      _crmMutationChains[key] = next.catch(err => {
+        console.error('CRM update error:', err);
+      });
+
+      return next.then((data) => {
+        showToast('Saved & synced across Directory and CRM.', 'success');
+        return data;
+      }).catch(err => {
         showToast('Could not update CRM: ' + err.message, 'error');
+      });
+    }
+
+    function openListingEnquiryById(pid) {
+      const p = (presenceState.items || []).find(x => Number(x.id) === Number(pid))
+        || (reviewState.items || []).find(x => Number(x.id) === Number(pid))
+        || (profilesCrmState.items || []).find(x => Number(x.id) === Number(pid))
+        || { id: pid, name: 'Partner Platform', domain: '' };
+      openListingEnquiryDraft(p);
+    }
+
+    function openListingEnquiryDraft(p) {
+      if (!p) return;
+      const pname = p.name || p.domain || 'your platform';
+      const lm = p.listing_method || 'Email enquiry';
+      const subject = `Enquiry: Featuring Eupnea UK Market Entry Accelerator Programme on ${pname}`;
+      const body = `Hello ${pname} Team,\n\nWe are writing from Eupnea UK Accelerator (London, https://eupnea.co.uk/) regarding ${lm.toLowerCase()} opportunities.\n\nOur 8-week UK Market Entry Accelerator supports high-potential international and UK startups scaling into the UK market. Since there is no self-service accelerator submission portal listed on ${p.domain || pname}, we would love to share our programme details or explore partnership/membership/curated listing options to feature Eupnea on ${pname}.\n\nPlease let us know who handles programme listings or partnerships.\n\nBest regards,\nEupnea Program & Partnerships Team\nclientservices@eupnea.co.uk | https://eupnea.co.uk/`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`).then(() => {
+          showToast(`Email enquiry draft copied for ${pname}!`, 'success');
+        }).catch(() => {
+          prompt('Copy email enquiry text:', `Subject: ${subject}\n\n${body}`);
+        });
+      } else {
+        prompt('Copy email enquiry text:', `Subject: ${subject}\n\n${body}`);
+      }
+    }
+
+    async function exportCrmBackupJson() {
+      try {
+        const res = await fetch(`/api/crm/export-backup?_ts=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `eupnea_crm_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded backup (${data.count || 0} CRM profiles).`, 'success');
+      } catch (e) {
+        showToast('Failed to export CRM backup.', 'error');
+      }
+    }
+
+    function triggerImportCrmBackup() {
+      document.getElementById('crm-backup-file-input')?.click();
+    }
+
+    async function handleImportCrmBackupFile(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      try {
+        const txt = await file.text();
+        const parsed = JSON.parse(txt);
+        const records = Array.isArray(parsed) ? parsed : (parsed.records || []);
+        const res = await fetch('/api/crm/reconcile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ records })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || 'Restore failed');
+        records.forEach(r => _savePlatformToCrmLedger(r));
+        if (d.profile_crm_summary) updateCrmBadgesFromSummary(d.profile_crm_summary);
+        await _refreshCrmRoomsAfterSave();
+        showToast(`Restored ${d.restored || 0} CRM records cleanly!`, 'success');
+      } catch (e) {
+        showToast('Could not import backup JSON: ' + e.message, 'error');
+      } finally {
+        inputEl.value = '';
       }
     }
 
@@ -8560,6 +8940,7 @@
       setTxt('crm-kpi-live', (s.live_count ?? 0) + (s.receiving_registrations_count ?? 0));
       setTxt('crm-kpi-newreg', s.new_registrations_flagged ?? 0);
       setTxt('crm-kpi-action', s.action_needed_count ?? 0);
+      if (s.persistence) updatePersistenceStatusPill(s.persistence);
     }
 
     async function savePlatformDetailCrm(closeToast = true) {
@@ -8567,6 +8948,8 @@
       const payload = {
         profile_status: document.getElementById('detail-crm-profile-status')?.value ?? '',
         profile_managed_by: document.getElementById('detail-crm-managed-by')?.value ?? '',
+        listing_method: document.getElementById('detail-crm-listing-method')?.value ?? '',
+        primary_benefit: document.getElementById('detail-crm-primary-benefit')?.value ?? '',
         profile_url: document.getElementById('detail-crm-profile-url')?.value?.trim() ?? '',
         new_registration: Boolean(document.getElementById('detail-crm-new-reg')?.checked),
         crm_action_needed: Boolean(document.getElementById('detail-crm-action-needed')?.checked),
@@ -8583,6 +8966,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'CRM save failed');
         if (data.platform) {
+          _syncPlatformToStateAndLedger(data.platform);
           activeDetailPlatform = data.platform;
           const chkEl = document.getElementById('detail-crm-last-checked');
           if (chkEl) chkEl.innerText = `Last Checked: ${(data.platform.profile_last_checked || '').slice(0, 16) || 'Just now'}`;
@@ -8601,10 +8985,8 @@
           }
         }
         if (data.profile_crm_summary) updateCrmBadgesFromSummary(data.profile_crm_summary);
-        if (closeToast) showToast('CRM listing profile updated & timestamp recorded.', 'success');
-        if (currentRoom === 'profiles') loadProfilesCrmRoom();
-        if (currentRoom === 'presence') loadPresencePlatforms();
-        if (currentRoom === 'review') loadReviewQueue();
+        if (closeToast) showToast('CRM listing profile updated & synced across Directory.', 'success');
+        await _refreshCrmRoomsAfterSave();
       } catch (err) {
         showToast('CRM update failed: ' + err.message, 'error');
       }
@@ -8615,6 +8997,7 @@
       profilesCrmState.profileStatus = document.getElementById('profiles-crm-status-filter')?.value || 'all';
       profilesCrmState.managedBy = document.getElementById('profiles-crm-owner-filter')?.value || 'all';
       profilesCrmState.primaryBenefit = document.getElementById('profiles-crm-benefit-filter')?.value || 'all';
+      profilesCrmState.listingMethod = document.getElementById('profiles-crm-listing-filter')?.value || 'all';
       profilesCrmState.sortBy = document.getElementById('profiles-crm-sort')?.value || 'new_reg_first';
       loadProfilesCrmRoom();
     }
@@ -8651,14 +9034,16 @@
           profile_status: profilesCrmState.profileStatus || 'all',
           managed_by: profilesCrmState.managedBy || 'all',
           primary_benefit: profilesCrmState.primaryBenefit || 'all',
+          listing_method: profilesCrmState.listingMethod || 'all',
           new_registration_only: profilesCrmState.newRegOnly ? 'true' : 'false',
           action_needed_only: profilesCrmState.actionOnly ? 'true' : 'false',
           sort_by: profilesCrmState.sortBy || 'new_reg_first',
           search: profilesCrmState.search || '',
           limit: 100,
-          page: 1
+          page: 1,
+          _ts: Date.now()
         });
-        const res = await fetch(`/api/platforms?${params.toString()}`);
+        const res = await fetch(`/api/platforms?${params.toString()}`, { cache: 'no-store' });
         const data = await res.json();
         if (data.profile_crm_summary) updateCrmBadgesFromSummary(data.profile_crm_summary);
 
@@ -8701,6 +9086,14 @@
                     <option value="Marketing & Brand Reach" ${p.primary_benefit === 'Marketing & Brand Reach' ? 'selected' : ''}>Marketing &amp; Brand Reach</option>
                     <option value="Direct 1-to-1 Engagement" ${p.primary_benefit === 'Direct 1-to-1 Engagement' ? 'selected' : ''}>Direct 1-to-1 Engagement</option>
                   </select>
+                  <select onchange="savePlatformCrmQuick(${p.id}, { listing_method: this.value }, 'profiles')" class="rounded-md border border-indigo-200 bg-indigo-50/70 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-indigo-900 cursor-pointer" title="How Eupnea Can Be Listed">
+                    <option value="Direct programme submission" ${p.listing_method === 'Direct programme submission' ? 'selected' : ''}>Direct programme submission</option>
+                    <option value="Email enquiry" ${p.listing_method === 'Email enquiry' ? 'selected' : ''}>Email enquiry</option>
+                    <option value="Partnership opportunities" ${p.listing_method === 'Partnership opportunities' ? 'selected' : ''}>Partnership opportunities</option>
+                    <option value="Ecosystem/network membership" ${p.listing_method === 'Ecosystem/network membership' ? 'selected' : ''}>Ecosystem/network membership</option>
+                    <option value="Manual or curated listing requests" ${p.listing_method === 'Manual or curated listing requests' ? 'selected' : ''}>Manual or curated listing requests</option>
+                  </select>
+                  ${p.listing_method !== 'Direct programme submission' ? `<button type="button" onclick="openListingEnquiryById(${p.id})" class="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-mono text-[10px] font-bold cursor-pointer" title="Copy outreach email draft">✉ Enquiry</button>` : ''}
                 </div>
                 <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
                   ${purl ? `<a href="${escapeHtml(purl)}" target="_blank" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-mono text-[10px] font-semibold inline-flex items-center gap-1"><span>Open Profile</span><i data-lucide="external-link" class="w-2.5 h-2.5"></i></a>` : ''}

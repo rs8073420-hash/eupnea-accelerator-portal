@@ -1812,8 +1812,7 @@ def bulk_update_platform_crm(req: Dict[str, Any]):
     crm_persist.checkpoint_sqlite(conn)
     summary = _compute_profile_crm_summary(c)
     conn.close()
-    for fr in updated_rows:
-        crm_persist.persist_platform_crm_record(fr, DB_PATH)
+    crm_persist.persist_platform_crm_batch(updated_rows, DB_PATH)
     return {"status": "success", "updated_count": updated, "profile_crm_summary": summary, "platforms": updated_rows}
 
 

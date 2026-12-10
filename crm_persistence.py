@@ -112,9 +112,15 @@ def checkpoint_sqlite(conn: sqlite3.Connection) -> None:
         pass
 
 
-def _ensure_pg_schema() -> None:
+_PG_SCHEMA_DSN = ""
+
+
+def _ensure_pg_schema(force: bool = False) -> None:
+    global _PG_SCHEMA_DSN
     dsn = _get_pg_dsn()
     if not dsn or not HAS_PSYCOPG2:
+        return
+    if not force and _PG_SCHEMA_DSN == dsn:
         return
     conn = psycopg2.connect(dsn, connect_timeout=10)
     try:
@@ -129,36 +135,54 @@ def _ensure_pg_schema() -> None:
                 );
             """)
         conn.commit()
+        _PG_SCHEMA_DSN = dsn
     finally:
         conn.close()
 
 
-def _upsert_pg_override(domain_key: str, platform_id: int, name: str, payload: Dict[str, Any], updated_at: str) -> None:
+def _upsert_pg_batch(items: List[tuple]) -> None:
+    """Upserts deduplicated (domain_key, platform_id, name, payload_json, updated_at) rows in a single Postgres roundtrip."""
     dsn = _get_pg_dsn()
-    if not dsn or not HAS_PSYCOPG2:
+    if not dsn or not HAS_PSYCOPG2 or not items:
         return
-    try:
-        _ensure_pg_schema()
-        conn = psycopg2.connect(dsn, connect_timeout=10)
+    dedup: Dict[str, tuple] = {}
+    for row_tuple in items:
+        dedup[row_tuple[0]] = row_tuple
+    unique_items = list(dedup.values())
+
+    for attempt in range(2):
         try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    INSERT INTO eupnea_crm_overrides (domain_key, platform_id, name, payload_json, updated_at)
-                    VALUES (%s, %s, %s, %s, %s)
-                    ON CONFLICT (domain_key) DO UPDATE SET
-                        platform_id = EXCLUDED.platform_id,
-                        name = EXCLUDED.name,
-                        payload_json = EXCLUDED.payload_json,
-                        updated_at = EXCLUDED.updated_at;
-                    """,
-                    (domain_key, platform_id, name, json.dumps(payload), updated_at),
-                )
-            conn.commit()
-        finally:
-            conn.close()
-    except Exception as e:
-        print(f"Postgres CRM upsert notice: {e}")
+            _ensure_pg_schema(force=(attempt > 0))
+            conn = psycopg2.connect(dsn, connect_timeout=10)
+            try:
+                with conn.cursor() as cur:
+                    psycopg2.extras.execute_values(
+                        cur,
+                        """
+                        INSERT INTO eupnea_crm_overrides (domain_key, platform_id, name, payload_json, updated_at)
+                        VALUES %s
+                        ON CONFLICT (domain_key) DO UPDATE SET
+                            platform_id = EXCLUDED.platform_id,
+                            name = EXCLUDED.name,
+                            payload_json = EXCLUDED.payload_json,
+                            updated_at = EXCLUDED.updated_at;
+                        """,
+                        unique_items,
+                        page_size=250,
+                    )
+                conn.commit()
+                return
+            finally:
+                conn.close()
+        except Exception as e:
+            if attempt == 0 and "eupnea_crm_overrides" in str(e):
+                continue
+            print(f"Postgres CRM batch upsert notice: {e}")
+            return
+
+
+def _upsert_pg_override(domain_key: str, platform_id: int, name: str, payload: Dict[str, Any], updated_at: str) -> None:
+    _upsert_pg_batch([(domain_key, platform_id, name, json.dumps(payload), updated_at)])
 
 
 def _fetch_all_pg_overrides() -> List[Dict[str, Any]]:
@@ -247,11 +271,29 @@ def export_crm_snapshot(db_path: str) -> List[Dict[str, Any]]:
         conn.close()
 
 
-def persist_platform_crm_record(platform_row: Dict[str, Any], db_path: str) -> None:
-    """Flushes single platform CRM & custom-added state to local durable JSON snapshot & external PostgreSQL if set."""
-    dom_key = _norm_domain(platform_row.get("domain", ""), int(platform_row["id"]))
-    updated_at = (platform_row.get("reviewed_at") or platform_row.get("profile_last_checked") or _utc_now_str()).strip()
-    payload = {f: platform_row.get(f) for f in (CRM_SYNC_FIELDS + CUSTOM_PLATFORM_FIELDS)}
+def persist_platform_crm_batch(platform_rows: List[Dict[str, Any]], db_path: str) -> None:
+    """Flushes one or many platform CRM records in a single atomic JSON write and single Postgres transaction."""
+    if not platform_rows:
+        return
+    prepared: List[tuple] = []
+    snap_updates: Dict[str, Dict[str, Any]] = {}
+    for platform_row in platform_rows:
+        if not isinstance(platform_row, dict) or not platform_row.get("id"):
+            continue
+        pid = int(platform_row["id"])
+        dom_key = _norm_domain(platform_row.get("domain", ""), pid)
+        updated_at = (platform_row.get("reviewed_at") or platform_row.get("profile_last_checked") or _utc_now_str()).strip()
+        payload = {f: platform_row.get(f) for f in (CRM_SYNC_FIELDS + CUSTOM_PLATFORM_FIELDS)}
+        entry = dict(payload)
+        entry["platform_id"] = pid
+        entry["domain"] = platform_row.get("domain", "")
+        entry["name"] = platform_row.get("name", "")
+        entry["updated_at"] = updated_at
+        snap_updates[dom_key] = entry
+        prepared.append((dom_key, pid, str(platform_row.get("name") or ""), json.dumps(payload), updated_at))
+
+    if not prepared:
+        return
 
     snap_file = _snapshot_path(db_path)
     try:
@@ -261,20 +303,20 @@ def persist_platform_crm_record(platform_row: Dict[str, Any], db_path: str) -> N
                 current = json.load(f) or {}
         if not isinstance(current, dict):
             current = {}
-        entry = dict(payload)
-        entry["platform_id"] = int(platform_row["id"])
-        entry["domain"] = platform_row.get("domain", "")
-        entry["name"] = platform_row.get("name", "")
-        entry["updated_at"] = updated_at
-        current[dom_key] = entry
+        current.update(snap_updates)
         tmp_path = snap_file + ".tmp"
         with open(tmp_path, "w", encoding="utf-8") as f:
             json.dump(current, f, indent=2)
         os.replace(tmp_path, snap_file)
     except Exception as e:
-        print(f"Snapshot file save notice: {e}")
+        print(f"Snapshot file batch save notice: {e}")
 
-    _upsert_pg_override(dom_key, int(platform_row["id"]), str(platform_row.get("name") or ""), payload, updated_at)
+    _upsert_pg_batch(prepared)
+
+
+def persist_platform_crm_record(platform_row: Dict[str, Any], db_path: str) -> None:
+    """Flushes single platform CRM & custom-added state to local durable JSON snapshot & external PostgreSQL if set."""
+    persist_platform_crm_batch([platform_row], db_path)
 
 
 def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, also_persist_remote: bool = False) -> Dict[str, int]:
@@ -289,6 +331,7 @@ def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, al
     conn.row_factory = sqlite3.Row
     restored = 0
     skipped = 0
+    dirty_rows: List[Dict[str, Any]] = []
     try:
         all_rows = conn.execute(
             """
@@ -381,7 +424,7 @@ def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, al
                         by_dom[c_dom] = new_row
                         restored += 1
                         if also_persist_remote:
-                            persist_platform_crm_record(new_row, db_path)
+                            dirty_rows.append(new_row)
                         continue
                     except Exception as _ins_err:
                         print(f"Custom platform restore notice ({c_dom}): {_ins_err}")
@@ -433,9 +476,11 @@ def reconcile_crm_overrides(overrides: List[Dict[str, Any]], db_path: str, *, al
             restored += 1
 
             if also_persist_remote:
-                persist_platform_crm_record(row_after, db_path)
+                dirty_rows.append(row_after)
 
         checkpoint_sqlite(conn)
+        if also_persist_remote and dirty_rows:
+            persist_platform_crm_batch(dirty_rows, db_path)
         return {"restored": restored, "skipped": skipped}
     finally:
         conn.close()

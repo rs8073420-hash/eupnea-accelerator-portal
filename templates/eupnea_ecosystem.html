@@ -9050,17 +9050,20 @@
         const dk = String(r.domain_key || r.domain || `id_${r.platform_id}`).toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
         serverByKey[dk] = r;
       });
-      // Non-destructive reconcile: restore if server lacks ANY saved field OR client timestamp is newer
+      // Non-destructive reconcile: restore if server lacks ANY saved field (when server isn't strictly newer) OR client timestamp is newer
       const toRestore = entries.filter(loc => {
         const srv = serverByKey[loc.domain_key];
         const locHasAnyData = _PERSISTENCE_FIELDS.some(f => String(loc[f] || '').trim() !== '') || Boolean(loc.new_registration || loc.crm_action_needed);
         if (!srv) return locHasAnyData;
-        const serverMissingSavedField = _PERSISTENCE_FIELDS.some(f => {
+        const locTs = (loc.updated_at || '').trim();
+        const srvTs = (srv.updated_at || '').trim();
+        const srvStrictlyNewer = Boolean(srvTs && locTs && srvTs > locTs);
+        const serverMissingSavedField = !srvStrictlyNewer && _PERSISTENCE_FIELDS.some(f => {
           const lv = String(loc[f] || '').trim();
           const sv = String(srv[f] || '').trim();
           return lv !== '' && sv === '';
         });
-        const locNewer = Boolean((loc.updated_at || '') && (!(srv.updated_at || '').trim() || (loc.updated_at || '') > (srv.updated_at || '')));
+        const locNewer = Boolean(locTs && (!srvTs || locTs > srvTs));
         return serverMissingSavedField || (locHasAnyData && locNewer);
       });
       if (toRestore.length > 0) {
@@ -9088,13 +9091,7 @@
         const srvTs = (srv.updated_at || '').trim();
         const locTs = (loc.updated_at || '').trim();
         if (srvTs && (!locTs || srvTs > locTs)) {
-          const merged = { ...loc, ...srv };
-          _PERSISTENCE_FIELDS.forEach(f => {
-            if (!String(srv[f] || '').trim() && String(loc[f] || '').trim()) {
-              merged[f] = loc[f];
-            }
-          });
-          _savePlatformToCrmLedger(merged);
+          _savePlatformToCrmLedger({ ...loc, ...srv });
         }
       });
     }
